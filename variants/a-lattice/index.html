@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A · Lattice — Andrin Rehmann</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root { --ground: #0b0c0e; --ink: #eceae4; --mute: #979aa3; --pad: clamp(20px, 3vw, 40px); }
+* { box-sizing: border-box; }
+html { background: var(--ground); color: var(--ink); font-family: 'Geist', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+body { margin: 0; }
+a { color: inherit; }
+.mono { font-family: 'Geist Mono', ui-monospace, monospace; }
+
+#field { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+main { position: relative; z-index: 1; }
+
+.bar { position: fixed; inset: 0 0 auto 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  padding: 14px var(--pad) 34px; font: 500 13px/1 'Geist Mono', monospace; letter-spacing: .02em;
+  background: linear-gradient(rgba(11, 12, 14, .94) 35%, rgba(11, 12, 14, 0)); }
+.bar a { text-decoration: none; padding: 10px 0; }
+.bar nav { display: flex; gap: clamp(16px, 2.4vw, 32px); }
+.bar nav a { color: var(--mute); }
+.bar nav a:hover, .bar nav a[aria-current] { color: var(--ink); }
+.hud { color: var(--mute); font-variant-numeric: tabular-nums; }
+.hud b { color: var(--ink); font-weight: 500; }
+
+/* Home */
+.hero { min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 var(--pad) clamp(48px, 9vh, 96px); }
+.hero h1 { margin: 0; font-weight: 500; font-size: clamp(54px, 11vw, 176px); line-height: .88; letter-spacing: -.045em; }
+.hero p { margin: clamp(20px, 3vh, 36px) 0 0; font-size: clamp(18px, 1.7vw, 25px); line-height: 1.3; max-width: 26ch; }
+.hero .place { font: 13px/1 'Geist Mono', monospace; color: var(--mute); margin-top: 18px; max-width: none; }
+
+.list { padding: clamp(64px, 12vh, 128px) var(--pad) 0; }
+.list h2 { margin: 0 0 18px; font: 500 13px/1 'Geist Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+.row { display: grid; grid-template-columns: 76px minmax(0, 1.05fr) minmax(0, 2fr) 96px; gap: 24px; align-items: baseline;
+  padding: 15px 14px; margin: 0 -14px; border-radius: 12px; text-decoration: none; transition: background .18s; }
+.row:hover, .row:focus-visible { background: rgba(22, 23, 27, .9); outline: none; }
+.row .y, .row .k { font: 13px/1.3 'Geist Mono', monospace; color: var(--mute); font-variant-numeric: tabular-nums; }
+.row .k { text-align: right; text-transform: uppercase; letter-spacing: .06em; font-size: 12px; }
+.row .t { font-size: clamp(19px, 1.7vw, 24px); font-weight: 500; letter-spacing: -.012em; line-height: 1.2; }
+.row .d { color: var(--mute); font-size: 16px; line-height: 1.45; }
+.row:hover .d { color: var(--ink); }
+.posts .row { grid-template-columns: 116px minmax(0, 1.4fr) minmax(0, 1.65fr) 96px; }
+
+footer { display: flex; flex-wrap: wrap; gap: 8px 28px; padding: clamp(80px, 16vh, 160px) var(--pad) 84px; font: 13px/1.4 'Geist Mono', monospace; color: var(--mute); }
+footer a { text-decoration: none; padding: 8px 0; }
+footer a:hover { color: var(--ink); }
+
+/* Post: text left, the field at full strength in the right margin. */
+.post { display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 36vw, 620px); }
+.post .col { padding: clamp(110px, 18vh, 180px) var(--pad) 140px; max-width: 760px; }
+.post .margin { position: sticky; top: 0; height: 100svh; }
+.back { display: inline-block; font: 13px/1 'Geist Mono', monospace; color: var(--mute); text-decoration: none; padding: 10px 0; }
+.back:hover { color: var(--ink); }
+.post h1 { margin: 22px 0 0; font-weight: 500; font-size: clamp(34px, 4.6vw, 64px); line-height: 1; letter-spacing: -.03em; }
+.post .meta { font: 13px/1 'Geist Mono', monospace; color: var(--mute); margin: 22px 0 56px; }
+.body { font-size: 18px; line-height: 1.62; }
+.body p { margin: 0 0 1.15em; max-width: 62ch; }
+.body h2 { margin: 2.2em 0 .7em; font-size: 24px; font-weight: 500; letter-spacing: -.015em; }
+.body pre { margin: 1.6em 0; padding: 20px 22px; border-radius: 14px; background: rgba(22, 23, 27, .92); overflow-x: auto; font: 14px/1.55 'Geist Mono', monospace; }
+.body .eq { font: 17px/1.4 'Geist Mono', monospace; padding: 6px 0 6px 22px; white-space: pre-wrap; }
+.body ul { margin: 0 0 1.15em; padding-left: 1.1em; }
+.body li { margin: .3em 0; }
+
+/* About */
+.about { display: grid; grid-template-columns: minmax(0, 1fr) clamp(240px, 32vw, 560px); }
+.about .col { padding: clamp(110px, 18vh, 180px) var(--pad) 60px; max-width: 860px; }
+.about .margin { position: sticky; top: 0; height: 100svh; }
+.about h1 { margin: 0 0 36px; font-weight: 500; font-size: clamp(40px, 5.6vw, 84px); line-height: .95; letter-spacing: -.035em; }
+.about .bio p { margin: 0 0 .9em; font-size: clamp(19px, 1.7vw, 24px); line-height: 1.4; max-width: 34ch; }
+.cv { display: inline-flex; align-items: center; gap: 18px; margin: 28px 0 0; padding: 0 26px 0 28px; height: 64px; border-radius: 999px;
+  background: var(--ink); color: var(--ground); text-decoration: none; font-size: 18px; font-weight: 500; transition: transform .2s; }
+.cv:hover { transform: translateY(-2px); }
+.cv .m { font: 12px/1 'Geist Mono', monospace; letter-spacing: .06em; opacity: .62; }
+.cv svg { width: 18px; height: 18px; }
+.about h2 { margin: clamp(64px, 10vh, 104px) 0 14px; font: 500 13px/1 'Geist Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+.tl .row { grid-template-columns: 116px minmax(0, 1fr) minmax(0, 1.6fr); }
+.tl .row .t { font-size: 19px; }
+.contact a { display: grid; grid-template-columns: 116px 1fr; gap: 24px; padding: 13px 14px; margin: 0 -14px; border-radius: 12px; text-decoration: none; font-size: 19px; }
+.contact a:hover { background: rgba(22, 23, 27, .9); }
+.contact .y { font: 13px/1.5 'Geist Mono', monospace; color: var(--mute); }
+
+@media (max-width: 820px) {
+  .row, .posts .row, .tl .row { grid-template-columns: 62px minmax(0, 1fr); gap: 4px 14px; }
+  .row .d { grid-column: 2; }
+  .row .k { display: none; }
+  .posts .row, .tl .row { grid-template-columns: 96px minmax(0, 1fr); }
+  .post, .about { display: flex; flex-direction: column-reverse; }
+  .post .margin, .about .margin { position: relative; height: 34svh; }
+  .post .col, .about .col { padding-top: 24px; }
+  .hud { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .cv, .row { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="field" aria-hidden="true"></canvas>
+
+<header class="bar">
+  <a href="#/">Andrin Rehmann</a>
+  <span class="hud" title="Growth factor of the background simulation">D <b id="hudD">0.00</b></span>
+  <nav aria-label="Main">
+    <a href="#/work" data-nav="work">Work</a>
+    <a href="#/writing" data-nav="writing">Writing</a>
+    <a href="#/about" data-nav="about">About</a>
+  </nav>
+</header>
+
+<main id="view"></main>
+
+<script type="module">
+import { me, projects, posts, timeline, postBody } from '../../shared/content.js';
+import { onRoute, mountSwitcher, esc, reducedMotion } from '../../shared/site.js';
+import { initGL, program, target, sizeCanvas, FULLSCREEN_VS, glFallback } from '../../shared/gl.js';
+
+// ───────────────────────── Views ─────────────────────────
+const view = document.getElementById('view');
+const arrow = '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.5v10M4.5 8.5 9 13l4.5-4.5M3 15.5h12"/></svg>';
+
+const home = () => `
+  <section class="hero" data-field>
+    <h1>Andrin<br>Rehmann</h1>
+    <p>${esc(me.tagline)}</p>
+    <p class="place">${esc(me.place)}</p>
+  </section>
+  <section class="list" id="work">
+    <h2>Work</h2>
+    ${projects.map((p) => `
+      <a class="row" href="${esc(p.href)}">
+        <span class="y">${p.year}</span><span class="t">${esc(p.title)}</span>
+        <span class="d">${esc(p.blurb)}</span><span class="k">${esc(p.kind)}</span>
+      </a>`).join('')}
+  </section>
+  <section class="list posts" id="writing">
+    <h2>Writing</h2>
+    ${posts.map((p) => `
+      <a class="row" href="#/post/${p.slug}">
+        <span class="y">${p.date}</span><span class="t">${esc(p.title)}</span>
+        <span class="d">${esc(p.summary)}</span><span class="k">${p.minutes} min</span>
+      </a>`).join('')}
+  </section>
+  <footer>${me.links.map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join('')}</footer>`;
+
+const post = (slug) => {
+  const p = posts.find((x) => x.slug === slug) || posts[0];
+  return `
+  <article class="post">
+    <div class="col">
+      <a class="back" href="#/writing">← Writing</a>
+      <h1>${esc(p.title)}</h1>
+      <p class="meta">${p.date} · ${p.minutes} min</p>
+      <div class="body">${postBody}</div>
+    </div>
+    <aside class="margin" data-field aria-hidden="true"></aside>
+  </article>`;
+};
+
+const about = () => `
+  <section class="about">
+    <div class="col">
+      <h1>About</h1>
+      <div class="bio">${me.bio.map((b) => `<p>${esc(b)}</p>`).join('')}</div>
+      <a class="cv" href="${esc(me.cv.href)}" data-cv>${esc(me.cv.label)} <span class="m">${esc(me.cv.meta)}</span> ${arrow}</a>
+      <h2>Timeline</h2>
+      <div class="tl">
+        ${timeline.map((t, i) => `
+          <a class="row" href="${esc(t.href)}" data-d="${(1.9 - 1.7 * i / (timeline.length - 1)).toFixed(2)}">
+            <span class="y">${esc(t.date)}</span><span class="t">${esc(t.place)}</span><span class="d">${esc(t.text)}</span>
+          </a>`).join('')}
+      </div>
+      <h2>Contact</h2>
+      <div class="contact">
+        ${me.links.map((l) => `<a href="${esc(l.href)}"><span class="y">${esc(l.label)}</span><span>${esc(l.text)}</span></a>`).join('')}
+      </div>
+      <footer style="padding-left:0"></footer>
+    </div>
+    <aside class="margin" data-field aria-hidden="true"></aside>
+  </section>`;
+
+// ───────────────────────── Simulation state ─────────────────────────
+const S = {
+  view: 'home', D: 0, override: null,
+  seed: 1, pendingSeed: null,
+  ptr: [-1e4, -1e4], ptrAmp: 0, ptrOn: false,
+};
+window.__S = S;   // for debugging from the console
+const hash = (s) => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
+
+onRoute((r) => {
+  const seed = r.view === 'post' ? 100 + (hash(r.slug) % 900) : r.view === 'about' ? 7 : 1;
+  const sameView = r.view === S.view && seed === S.seed && view.childElementCount;
+  if (!sameView) {
+    view.innerHTML = r.view === 'post' ? post(r.slug) : r.view === 'about' ? about() : home();
+    S.view = r.view;
+    S.pendingSeed = seed;          // the lattice re-forms, then grows from the new seed
+    S.override = null;
+    scrollTo(0, 0);
+  }
+  if (r.section) document.getElementById(r.section)?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
+  for (const a of document.querySelectorAll('[data-nav]')) {
+    const on = a.dataset.nav === 'about' ? r.view === 'about' : false;
+    on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  }
+});
+
+// Timeline rows set the growth factor: early entries are an almost regular lattice, recent ones a formed web.
+view.addEventListener('pointerover', (e) => {
+  const row = e.target.closest?.('[data-d]');
+  S.override = row ? +row.dataset.d : e.target.closest?.('[data-cv]') ? 2.0 : null;
+});
+addEventListener('pointermove', (e) => { S.ptr = [e.clientX, e.clientY]; S.ptrOn = true; });
+document.documentElement.addEventListener('pointerleave', () => { S.ptrOn = false; });
+
+function targetD() {
+  if (S.pendingSeed !== null) return 0;
+  if (S.override !== null) return S.override;
+  const max = document.documentElement.scrollHeight - innerHeight;
+  const prog = max > 0 ? Math.min(1, scrollY / max) : 0;
+  return (S.view === 'about' ? 1.0 : 0.3) + (S.view === 'about' ? 0.6 : 1.55) * prog;
+}
+
+// ───────────────────────── WebGL2 ─────────────────────────
+const SPACING = 4;      // lattice spacing, CSS px
+const MARGIN = 200;     // lattice overhang past the viewport, CSS px
+const MODES = 96;
+
+// Pass 1. One point per lattice site. The vertex shader applies the Zel'dovich displacement
+// x = q + D psi(q); the 2 px sprite is blended additively, which is a cloud-in-cell deposit.
+const DEPOSIT_VS = `#version 300 es
+precision highp float;
+uniform vec2 uRes;
+uniform ivec2 uLat;
+uniform float uSpacing, uMargin, uD, uPtrAmp, uPtrSigma;
+uniform vec2 uPtr;
+uniform vec4 uModes[${MODES}];        // kx, ky, amplitude, phase
+void main() {
+  int i = gl_VertexID;
+  vec2 q = (vec2(float(i % uLat.x), float(i / uLat.x)) + 0.5) * uSpacing - uMargin;
+
+  vec2 psi = vec2(0.0);               // psi = -grad(phi), phi a random field built from plane waves
+  for (int m = 0; m < ${MODES}; m++) {
+    vec4 md = uModes[m];
+    psi += md.z * md.xy * sin(dot(md.xy, q) + md.w);
+  }
+  vec2 x = q + uD * psi;
+
+  vec2 r = x - uPtr;                  // the pointer is a mass: nearby points fall towards it
+  x -= uPtrAmp * r * exp(-dot(r, r) / (2.0 * uPtrSigma * uPtrSigma));
+
+  vec2 ndc = x / uRes * 2.0 - 1.0;
+  gl_Position = vec4(ndc.x, -ndc.y, 0.0, 1.0);
+  gl_PointSize = 2.0;
+}`;
+const DEPOSIT_FS = `#version 300 es
+precision highp float;
+uniform float uWeight;
+out vec4 o;
+void main() {
+  vec2 d = abs(gl_PointCoord - 0.5) * 2.0;      // offset from the particle in pixels
+  o = vec4(max(0.0, 1.0 - d.x) * max(0.0, 1.0 - d.y) * uWeight);
+}`;
+
+// Pass 2. Density to ink. The field is at full strength inside uHero and dimmed elsewhere.
+const SHOW_FS = `#version 300 es
+precision highp float;
+uniform sampler2D uDen;
+uniform vec2 uCanvas;
+uniform vec4 uHero;
+uniform float uSoft, uDim, uGain, uScale, uDpr;
+out vec4 o;
+void main() {
+  float r = texture(uDen, gl_FragCoord.xy / uCanvas).r * uScale;
+  vec2 px = vec2(gl_FragCoord.x, uCanvas.y - gl_FragCoord.y) / uDpr;
+  vec2 outside = max(max(uHero.xy - px, px - uHero.zw), vec2(0.0));
+  float m = mix(1.0, uDim, smoothstep(0.0, uSoft, length(outside)));
+  vec3 ground = vec3(0.043, 0.047, 0.055);
+  vec3 ink = mix(vec3(0.56, 0.62, 0.76), vec3(1.0, 0.965, 0.91), smoothstep(0.4, 5.0, r));
+  o = vec4(mix(ground, ink, (1.0 - exp(-r * uGain)) * m), 1.0);
+}`;
+
+function mulberry(a) {
+  return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+// Plane waves with |k| log-uniform between two wavelengths. Displacement amplitude ~ 1/k gives
+// equal density variance per octave; the sum is normalised so that div(psi) has unit rms.
+function makeModes(seed) {
+  const rnd = mulberry(seed * 7919 + 13), out = [];
+  const kMin = (2 * Math.PI) / 560, kMax = (2 * Math.PI) / 30, B = Math.sqrt(2 / MODES);
+  for (let m = 0; m < MODES; m++) {
+    const k = kMin * Math.pow(kMax / kMin, rnd()), a = rnd() * 2 * Math.PI;
+    out.push({ kx: k * Math.cos(a), ky: k * Math.sin(a), k2: k * k, amp: B / (k * k), phase: rnd() * 2 * Math.PI,
+      drift: (((m * 0.6180339) % 1) - 0.5) * 0.09 });
+  }
+  return out;
+}
+
+function start() {
+  const canvas = document.getElementById('field');
+  const { gl, caps } = initGL(canvas);
+  const deposit = program(gl, DEPOSIT_VS, DEPOSIT_FS, { label: 'deposit' });
+  const show = program(gl, FULLSCREEN_VS, SHOW_FS, { label: 'show' });
+  const weight = caps.f16 ? 1 : 1 / 6;          // 8-bit fallback saturates early, so deposit less per particle
+
+  let den, W = 0, H = 0, nx = 0, ny = 0, modes = makeModes(S.seed);
+  const packed = new Float32Array(MODES * 4);
+  function rebuild() {
+    W = Math.max(1, Math.round(canvas.clientWidth)); H = Math.max(1, Math.round(canvas.clientHeight));
+    nx = Math.ceil((W + 2 * MARGIN) / SPACING); ny = Math.ceil((H + 2 * MARGIN) / SPACING);
+    den?.dispose();
+    den = target(gl, W, H, { type: caps.f16 ? 'f16' : 'u8' });
+  }
+
+  const hud = document.getElementById('hudD');
+  const still = reducedMotion();
+  let last = performance.now(), time = 0;
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!still) time += dt;
+    if (sizeCanvas(canvas) || !den) rebuild();
+
+    // Growth factor follows scroll. On a page change it returns to the lattice first, then takes the new seed.
+    const tgt = targetD(), rate = S.pendingSeed !== null ? 9 : 3.2;
+    S.D += (tgt - S.D) * (still ? 1 : 1 - Math.exp(-rate * dt));
+    if (S.pendingSeed !== null && S.D < 0.04) { S.seed = S.pendingSeed; S.pendingSeed = null; modes = makeModes(S.seed); }
+    S.ptrAmp += ((S.ptrOn ? 0.8 : 0) - S.ptrAmp) * (1 - Math.exp(-4 * dt));
+    hud.textContent = S.D.toFixed(2);
+
+    // Small scales are damped as D grows, so structure merges instead of smearing.
+    const d2 = S.D * S.D * 34;
+    modes.forEach((m, i) => packed.set([m.kx, m.ky, m.amp * Math.exp(-0.5 * m.k2 * d2), m.phase + m.drift * time], i * 4));
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, den.fbo);
+    gl.viewport(0, 0, W, H);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+    gl.useProgram(deposit.prog);
+    gl.uniform2f(deposit.u.uRes, W, H); gl.uniform2i(deposit.u.uLat, nx, ny);
+    gl.uniform1f(deposit.u.uSpacing, SPACING); gl.uniform1f(deposit.u.uMargin, MARGIN); gl.uniform1f(deposit.u.uD, S.D);
+    gl.uniform2f(deposit.u.uPtr, S.ptr[0], S.ptr[1]); gl.uniform1f(deposit.u.uPtrAmp, S.ptrAmp); gl.uniform1f(deposit.u.uPtrSigma, 70);
+    gl.uniform4fv(deposit.u.uModes, packed); gl.uniform1f(deposit.u.uWeight, weight);
+    gl.drawArrays(gl.POINTS, 0, nx * ny);
+    gl.disable(gl.BLEND);
+
+    const el = document.querySelector('[data-field]'), b = el?.getBoundingClientRect();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.useProgram(show.prog);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, den.tex); gl.uniform1i(show.u.uDen, 0);
+    gl.uniform2f(show.u.uCanvas, canvas.width, canvas.height);
+    gl.uniform4f(show.u.uHero, ...(b ? [b.left, b.top, b.right, b.bottom] : [0, 0, 0, 0]));
+    gl.uniform1f(show.u.uSoft, S.view === 'home' ? 260 : 180); gl.uniform1f(show.u.uDim, S.view === 'post' ? 0.1 : S.view === 'about' ? 0.3 : 0.42);
+    gl.uniform1f(show.u.uGain, 0.75); gl.uniform1f(show.u.uScale, 1 / weight); gl.uniform1f(show.u.uDpr, canvas.width / W);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    window.__sim = { D: S.D, particles: nx * ny, frames: (window.__sim?.frames || 0) + 1, float: caps.f16 };
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+mountSwitcher('a-lattice', 'dark');
+try { start(); } catch (e) { glFallback(e, 'dark'); }
+</script>
+</body>
+</html>

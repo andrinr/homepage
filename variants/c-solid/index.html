@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C · Solid — Andrin Rehmann</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root { --ground: #e8e8e5; --tile: #f3f3f0; --ink: #141413; --mute: #56564f; --soft: #3a3a36; --pad: clamp(20px, 3vw, 44px); }
+* { box-sizing: border-box; }
+html { background: var(--ground); color: var(--ink); font-family: 'Archivo', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+body { margin: 0; position: relative; min-height: 100vh; }
+a { color: inherit; }
+a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* One canvas draws every solid. It rides along with the scroll position, see render(). */
+.stage { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+#solids { position: absolute; left: 0; top: 0; width: 100%; height: 100vh; will-change: transform; }
+
+.bar { position: fixed; inset: 0 0 auto 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  padding: 9px var(--pad) 26px; font: 500 13px/1 'DM Mono', monospace; letter-spacing: .02em;
+  background: linear-gradient(rgba(232, 232, 229, .96) 40%, rgba(232, 232, 229, 0)); }
+.bar a { text-decoration: none; padding: 15px 0; }
+.bar nav { display: flex; gap: clamp(16px, 2.4vw, 32px); }
+.bar nav a { color: var(--mute); }
+.bar nav a:hover, .bar nav a[aria-current] { color: var(--ink); }
+
+/* Home */
+.hero { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); min-height: 100svh; padding: 0 var(--pad); }
+.hero-text { align-self: end; padding-bottom: clamp(48px, 9vh, 96px); position: relative; z-index: 2; }
+.hero h1 { margin: 0; font-weight: 700; font-stretch: 125%; font-size: clamp(40px, 6.1vw, 108px); line-height: .9; letter-spacing: -.035em; text-transform: uppercase; }
+.hero .lede { margin: clamp(18px, 3vh, 32px) 0 0; font-size: clamp(18px, 1.6vw, 23px); line-height: 1.3; max-width: 24ch; font-weight: 500; }
+.hero .place { margin: 16px 0 0; font: 13px/1 'DM Mono', monospace; color: var(--mute); }
+.hero-solid { min-height: 100svh; }
+
+.sec { padding: clamp(56px, 10vh, 112px) var(--pad) 0; }
+.sec h2 { margin: 0 0 22px; font-weight: 700; font-stretch: 125%; font-size: clamp(26px, 3vw, 40px); line-height: 1; letter-spacing: -.025em; text-transform: uppercase; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.card { display: flex; flex-direction: column; background: var(--tile); border-radius: 20px; text-decoration: none; transition: background .2s; }
+.card:hover, .card:focus-visible { background: #fcfcfa; }
+.plate { aspect-ratio: 5 / 4; }
+.cb { padding: 2px 22px 24px; }
+.cb .top { display: flex; justify-content: space-between; font: 12px/1 'DM Mono', monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--mute); }
+.cb h3 { margin: 12px 0 8px; font-size: clamp(20px, 1.7vw, 25px); font-weight: 600; font-stretch: 112%; letter-spacing: -.015em; line-height: 1.12; }
+.cb p { margin: 0; font-size: 15.5px; line-height: 1.42; color: var(--soft); }
+
+.posts a { display: grid; grid-template-columns: 118px minmax(0, 1fr) 72px; gap: 20px; align-items: baseline; padding: 16px 18px; margin: 0 -18px;
+  border-radius: 16px; text-decoration: none; transition: background .2s; }
+.posts a:hover, .posts a:focus-visible { background: var(--tile); }
+.posts .d, .posts .m { font: 13px/1.3 'DM Mono', monospace; color: var(--mute); font-variant-numeric: tabular-nums; }
+.posts .m { text-align: right; }
+.posts .t { display: block; font-size: clamp(19px, 1.6vw, 23px); font-weight: 600; font-stretch: 108%; letter-spacing: -.012em; line-height: 1.2; }
+.posts .s { display: block; margin-top: 5px; font-size: 15.5px; line-height: 1.4; color: var(--soft); }
+
+footer { display: flex; flex-wrap: wrap; gap: 8px 28px; padding: clamp(72px, 14vh, 140px) var(--pad) 84px; font: 13px/1.4 'DM Mono', monospace; color: var(--mute); }
+footer a { text-decoration: none; padding: 15px 0; }
+footer a:hover { color: var(--ink); }
+
+/* Post */
+.post { max-width: 980px; margin: 0 auto; padding: clamp(96px, 15vh, 150px) var(--pad) 120px; }
+.back { display: inline-block; font: 13px/1 'DM Mono', monospace; color: var(--mute); text-decoration: none; padding: 15px 0; }
+.back:hover { color: var(--ink); }
+.post h1 { margin: 16px 0 0; font-weight: 700; font-stretch: 118%; font-size: clamp(32px, 4.4vw, 60px); line-height: 1; letter-spacing: -.03em; max-width: 18ch; }
+.post .meta { font: 13px/1 'DM Mono', monospace; color: var(--mute); margin: 22px 0 30px; }
+.fig { background: var(--tile); border-radius: 20px; aspect-ratio: 16 / 8; margin: 0 0 48px; }
+.body { max-width: 680px; font-size: 18px; line-height: 1.6; }
+.body p { margin: 0 0 1.1em; }
+.body h2 { margin: 2em 0 .6em; font-size: 24px; font-weight: 600; font-stretch: 112%; letter-spacing: -.015em; }
+.body pre { margin: 1.5em 0; padding: 20px 22px; border-radius: 16px; background: #1b1b1a; color: #ecece8; overflow-x: auto; font: 14px/1.55 'DM Mono', monospace; }
+.body .eq { font: 17px/1.4 'DM Mono', monospace; padding: 4px 0 4px 22px; white-space: pre-wrap; }
+.body ul { margin: 0 0 1.1em; padding-left: 1.1em; }
+.body li { margin: .3em 0; }
+
+/* About */
+.about { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(24px, 4vw, 64px); align-items: start;
+  padding: clamp(96px, 15vh, 150px) var(--pad) 40px; }
+.portrait { position: sticky; top: 96px; background: var(--tile); border-radius: 20px; aspect-ratio: 4 / 5; max-height: calc(100svh - 130px); width: 100%; }
+.about h1 { margin: 0 0 30px; font-weight: 700; font-stretch: 125%; font-size: clamp(40px, 5.4vw, 84px); line-height: .9; letter-spacing: -.035em; text-transform: uppercase; }
+.bio p { margin: 0 0 .8em; font-size: clamp(18px, 1.6vw, 22px); line-height: 1.4; max-width: 36ch; }
+.cv { display: inline-flex; align-items: center; gap: 16px; height: 64px; margin-top: 22px; padding: 0 24px 0 28px; border-radius: 999px;
+  background: var(--ink); color: #f3f3f0; font-size: 18px; font-weight: 600; font-stretch: 110%; text-decoration: none; }
+.cv .m { font: 12px/1 'DM Mono', monospace; letter-spacing: .06em; color: #c9c9c4; }
+.cv svg { width: 18px; height: 18px; }
+.about h2 { margin: clamp(48px, 8vh, 84px) 0 12px; font: 500 13px/1 'DM Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+.rows a { display: grid; grid-template-columns: 118px minmax(0, 1fr) minmax(0, 1.5fr); gap: 20px; align-items: baseline; padding: 13px 18px; margin: 0 -18px;
+  border-radius: 14px; text-decoration: none; transition: background .2s; }
+.rows a:hover, .rows a:focus-visible { background: var(--tile); }
+.rows .y { font: 13px/1.4 'DM Mono', monospace; color: var(--mute); }
+.rows .t { font-size: 19px; font-weight: 600; font-stretch: 108%; overflow-wrap: anywhere; }
+.rows .d { font-size: 16px; line-height: 1.4; color: var(--soft); }
+.rows.two a { grid-template-columns: 118px minmax(0, 1fr); }
+.rows.two .t { font-weight: 500; }
+
+@media (max-width: 980px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .hero { display: flex; flex-direction: column; min-height: 0; }
+  .hero-solid { order: -1; min-height: 0; height: 52svh; margin-top: 44px; }
+  .hero-text { align-self: auto; padding-bottom: 12px; }
+  .hero h1 { font-size: clamp(40px, 13vw, 84px); }
+  .about { display: flex; flex-direction: column; padding-top: 84px; }
+  .portrait { position: relative; top: 0; aspect-ratio: 16 / 11; }
+  .rows a, .rows.two a { grid-template-columns: 88px minmax(0, 1fr); gap: 2px 14px; }
+  .rows .t { font-size: 17px; }
+  .rows .d { grid-column: 2; }
+  .posts a { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .posts .m { display: none; }
+  .fig { aspect-ratio: 16 / 11; }
+}
+@media (max-width: 620px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .plate { aspect-ratio: 16 / 11; }
+}
+@media (prefers-reduced-motion: reduce) { .card, .posts a, .rows a { transition: none; } }
+</style>
+</head>
+<body>
+<div class="stage" aria-hidden="true"><canvas id="solids"></canvas></div>
+
+<header class="bar">
+  <a href="#/">Andrin Rehmann</a>
+  <nav aria-label="Main">
+    <a href="#/work" data-nav="work">Work</a>
+    <a href="#/writing" data-nav="writing">Writing</a>
+    <a href="#/about" data-nav="about">About</a>
+  </nav>
+</header>
+
+<main id="view"></main>
+
+<script type="module">
+import { me, projects, posts, timeline, postBody } from '../../shared/content.js';
+import { onRoute, mountSwitcher, esc, reducedMotion } from '../../shared/site.js';
+import { initGL, program, target, sizeCanvas, FULLSCREEN_VS, glFallback } from '../../shared/gl.js';
+
+// ───────────────────────── Solids ─────────────────────────
+// A solid is a fixed recipe of primitives driven by a vector of continuous parameters,
+// so any two solids can be interpolated. Index names:
+const NP = 29;
+const I = { bx: 0, by: 1, bz: 2, round: 3, cyl: 4,          // base: rounded box <-> capped cylinder (cyl = mix)
+  eS: 5, rS: 6, yS: 7,                                       // sphere: enable, radius, height
+  eT: 8, RT: 9, rT: 10, tilt: 11, yT: 12,                    // torus: enable, radii, tilt about x, height
+  eH: 13, rH: 14,                                            // bore along y
+  eN: 15, rN: 16, ringN: 17,                                 // ring of N holes parallel to y
+  twist: 18, shell: 19, cut: 20, k: 21, base: 22, sub: 23,   // twist rad/unit, hollow, section plane, blend, base enable, sphere subtracts
+  yc: 24, gy: 25,                                            // framing: centre height, ground height
+  eI: 26, rI: 27, eX: 28 };                                  // intersecting sphere: enable, radius; bores along x and z
+const DEF = { bx: .4, by: .4, bz: .4, round: .05, cyl: 0, eS: 0, rS: .3, yS: 0, eT: 0, RT: .4, rT: .08, tilt: 0, yT: 0,
+  eH: 0, rH: .12, eN: 0, rN: .08, ringN: .4, twist: 0, shell: 0, cut: 1.4, k: .08, base: 1, sub: 0, eI: 0, rI: .6, eX: 0 };
+
+function make(o) {
+  const v = { ...DEF, ...o }, p = new Float32Array(NP);
+  for (const k in v) if (k in I) p[I[k]] = v[k];
+  let lo = Infinity, hi = -Infinity;
+  const ext = (a, b) => { lo = Math.min(lo, a); hi = Math.max(hi, b); };
+  if (v.base > .5) ext(-v.by, v.by);
+  if (v.eS > .5 && v.sub < .5) ext(v.yS - v.rS, v.yS + v.rS);
+  if (v.eT > .5) { const r = v.rT + v.RT * Math.abs(Math.sin(v.tilt)); ext(v.yT - r, v.yT + r); }
+  p[I.yc] = (lo + hi) / 2; p[I.gy] = lo - 0.05;
+  return { p, n: v.N ?? 6 };
+}
+const withSection = (s) => { const p = Float32Array.from(s.p); p[I.cut] = 0.0; p[I.shell] = 1; return { p, n: s.n }; };
+
+function mulberry(a) {
+  return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const H = (s) => [...s].reduce((h, c) => (Math.imul(h ^ c.charCodeAt(0), 16777619)) >>> 0, 2166136261);
+const pick = (r, a) => a[Math.floor(r() * a.length)];
+
+// Seven part families. The slug hash picks the family and the dimensions.
+const ARCH = [
+  // flange: disc, hub, bore, bolt circle
+  (r) => make({ cyl: 1, bx: .58 + .06 * r(), by: .09 + .04 * r(), round: .03, eS: 1, rS: .26 + .06 * r(), yS: .1, k: .12,
+    eH: 1, rH: .1 + .04 * r(), eN: 1, rN: .06, ringN: .43, N: pick(r, [5, 6, 8]) }),
+  // gear: disc with a scalloped rim, a raised ring and a bore
+  (r) => { const by = .15 + .07 * r(); return make({ cyl: 1, bx: .56, by, round: .03, eH: 1, rH: .15 + .07 * r(),
+    eN: 1, rN: .085, ringN: .58, N: pick(r, [10, 12, 14]), eT: 1, RT: .34, rT: .05, yT: by, k: .05 }); },
+  // column: twisted bar with a collar
+  (r) => make({ bx: .23 + .04 * r(), by: .6, bz: .23 + .04 * r(), round: .03, twist: (r() < .5 ? -1 : 1) * (1.0 + .6 * r()),
+    eT: 1, RT: .36 + .04 * r(), rT: .07, yT: -.3 + .6 * r(), k: .05 }),
+  // block: rounded cube with a spherical pocket and a bore
+  (r) => make({ bx: .44, by: .44, bz: .44, round: .05 + .07 * r(), eS: 1, sub: 1, rS: .4 + .07 * r(), yS: .46, eH: 1, rH: .11 + .05 * r(), k: .05 }),
+  // wheel: thin web, rim, hub, lightening holes
+  (r) => make({ cyl: 1, bx: .52, by: .035, round: .02, eS: 1, rS: .2 + .05 * r(), eT: 1, RT: .52, rT: .075 + .025 * r(),
+    eN: 1, rN: .11, ringN: .31, N: pick(r, [5, 6, 7]), k: .07 }),
+  // cup: rounded cylinder with a spherical pocket, one band
+  (r) => make({ cyl: 1, bx: .4 + .06 * r(), by: .42, round: .15, eS: 1, sub: 1, rS: .34 + .04 * r(), yS: .5,
+    eT: 1, RT: .44, rT: .045, yT: -.22 + .15 * r(), k: .05 }),
+  // arch: ring through a plate with two mounting holes
+  (r) => make({ bx: .58, by: .07, bz: .32, round: .05, eT: 1, RT: .28 + .05 * r(), rT: .09 + .03 * r(), tilt: Math.PI / 2, yT: 0,
+    k: .16, eN: 1, rN: .05, ringN: .47, N: 4 }),
+];
+
+const SOLID = {};
+projects.map((p) => ({ slug: p.slug, h: H(p.slug) })).sort((a, b) => a.h - b.h)
+  .forEach((o, i) => { SOLID[o.slug] = ARCH[i % ARCH.length](mulberry(o.h)); });
+const PAGE = {
+  // the textbook CSG solid: cube intersected with a sphere, bored along all three axes
+  home: make({ bx: .42, by: .42, bz: .42, round: .02, eI: 1, rI: .565, eH: 1, rH: .2, eX: 1 }),
+  // head and shoulders
+  about: make({ bx: .48, by: .27, bz: .26, round: .25, eS: 1, rS: .27, yS: .6, k: .2 }),
+};
+const postSolid = (slug) => ARCH[H(slug) % ARCH.length](mulberry(H(slug)));
+
+// A solid on its way somewhere: current parameters ease towards the target, the turntable angle follows a velocity.
+class Body {
+  constructor(s, ang = 0) { this.p = Float32Array.from(s.p); this.n = s.n; this.tp = s.p; this.tn = s.n; this.ang = ang; this.vel = 0; this.tvel = 0;
+    this.sway = null; this.clock = 0; }        // sway: { base, amp, rate } turns the solid to and fro about one direction
+  to(s) { this.tp = s.p; this.tn = s.n; }
+  update(dt, instant) {
+    const a = instant ? 1 : 1 - Math.exp(-5.5 * dt);
+    let moving = false;
+    for (let i = 0; i < NP; i++) {
+      // The hole count is an integer: close the holes, switch the count, open them again.
+      const t = i === I.eN && this.n !== this.tn ? 0 : this.tp[i], d = t - this.p[i];
+      if (Math.abs(d) > 2e-4) { this.p[i] += d * a; moving = true; } else this.p[i] = t;
+    }
+    if (this.n !== this.tn && this.p[I.eN] < 0.03) { this.n = this.tn; moving = true; }
+    if (this.sway) {
+      this.clock += dt;
+      const tgt = this.sway.base + (instant ? 0 : this.sway.amp * Math.sin(this.clock * this.sway.rate));
+      this.ang = tgt + Math.atan2(Math.sin(this.ang - tgt), Math.cos(this.ang - tgt));      // shortest way round
+      this.ang += (tgt - this.ang) * (instant ? 1 : 1 - Math.exp(-2.5 * dt));
+      return !instant || moving;
+    }
+    this.vel += (this.tvel - this.vel) * (instant ? 1 : 1 - Math.exp(-3.2 * dt));
+    this.ang += this.vel * dt;
+    return moving || Math.abs(this.vel) > 2e-3;
+  }
+}
+
+// ───────────────────────── Views ─────────────────────────
+const view = document.getElementById('view');
+const arrow = '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.5v10M4.5 8.5 9 13l4.5-4.5M3 15.5h12"/></svg>';
+
+const home = () => `
+  <section class="hero">
+    <div class="hero-text">
+      <h1>Andrin<br>Rehmann</h1>
+      <p class="lede">${esc(me.tagline)}</p>
+      <p class="place">${esc(me.place)}</p>
+    </div>
+    <div class="hero-solid" data-solid="big"></div>
+  </section>
+  <section class="sec" id="work">
+    <h2>Work</h2>
+    <div class="grid">
+      ${projects.map((p) => `
+        <a class="card" href="${esc(p.href)}" data-card="${p.slug}">
+          <div class="plate" data-solid="${p.slug}"></div>
+          <div class="cb">
+            <div class="top"><span>${esc(p.kind)}</span><span>${p.year}</span></div>
+            <h3>${esc(p.title)}</h3>
+            <p>${esc(p.blurb)}</p>
+          </div>
+        </a>`).join('')}
+    </div>
+  </section>
+  <section class="sec" id="writing">
+    <h2>Writing</h2>
+    <div class="posts">
+      ${posts.map((p) => `
+        <a href="#/post/${p.slug}">
+          <span class="d">${p.date}</span>
+          <span><span class="t">${esc(p.title)}</span><span class="s">${esc(p.summary)}</span></span>
+          <span class="m">${p.minutes} min</span>
+        </a>`).join('')}
+    </div>
+  </section>
+  <footer>${me.links.map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join('')}</footer>`;
+
+const post = (slug) => {
+  const p = posts.find((x) => x.slug === slug) || posts[0];
+  return `
+  <article class="post">
+    <a class="back" href="#/writing">← Writing</a>
+    <h1>${esc(p.title)}</h1>
+    <p class="meta">${p.date} · ${p.minutes} min</p>
+    <div class="fig" data-solid="big"></div>
+    <div class="body">${postBody}</div>
+  </article>`;
+};
+
+const about = () => `
+  <section class="about">
+    <div class="portrait" data-solid="big"></div>
+    <div>
+      <h1>About</h1>
+      <div class="bio">${me.bio.map((b) => `<p>${esc(b)}</p>`).join('')}</div>
+      <a class="cv" href="${esc(me.cv.href)}" data-cv>${esc(me.cv.label)} <span class="m">${esc(me.cv.meta)}</span> ${arrow}</a>
+      <h2>Timeline</h2>
+      <div class="rows">
+        ${timeline.map((t) => `
+          <a href="${esc(t.href)}"><span class="y">${esc(t.date)}</span><span class="t">${esc(t.place)}</span><span class="d">${esc(t.text)}</span></a>`).join('')}
+      </div>
+      <h2>Contact</h2>
+      <div class="rows two">
+        ${me.links.map((l) => `<a href="${esc(l.href)}"><span class="y">${esc(l.label)}</span><span class="t">${esc(l.text)}</span></a>`).join('')}
+      </div>
+      <footer style="padding-left:0"></footer>
+    </div>
+  </section>`;
+
+// ───────────────────────── State ─────────────────────────
+const still = reducedMotion();
+const SPIN_BIG = still ? 0 : 0.22, SPIN_HOVER = still ? 0 : 1.5, SPIN_ENTER = 2.4;
+const S = {
+  view: '', slug: '', page: PAGE.home,
+  big: new Body(PAGE.home, 0.7),          // the large solid persists across pages and morphs between them
+  slots: [],                              // { el, body, big, cell, stale, visible, rect }
+  hover: null, cv: false,
+  tx: 0, ty: 0, vx: 0, vy: 0,             // pointer, target and eased, in [-1, 1]
+  dprCap: 2, dirty: true,
+};
+S.big.vel = S.big.tvel = SPIN_BIG;
+window.__S = S;
+
+function retarget() {
+  S.big.to(S.hover ? SOLID[S.hover] : S.cv ? withSection(S.page) : S.page);
+  for (const s of S.slots) if (!s.big) s.body.tvel = s.id === S.hover ? SPIN_HOVER : 0;
+  S.dirty = true;
+}
+
+onRoute((r) => {
+  const key = r.view + '/' + (r.slug || '');
+  if (key !== S.view + '/' + S.slug || !view.childElementCount) {
+    view.innerHTML = r.view === 'post' ? post(r.slug) : r.view === 'about' ? about() : home();
+    S.view = r.view; S.slug = r.slug || '';
+    S.page = r.view === 'post' ? postSolid(r.slug || posts[0].slug) : r.view === 'about' ? PAGE.about : PAGE.home;
+    S.hover = null; S.cv = false;
+    S.big.sway = r.view === 'about' ? { base: 0.62, amp: 0.5, rate: 0.45 } : null;   // the portrait faces the camera
+    let cell = 0;
+    S.slots = [...view.querySelectorAll('[data-solid]')].map((el) => {
+      const id = el.dataset.solid, big = id === 'big';
+      return { el, id, big, body: big ? S.big : new Body(SOLID[id], (H(id) % 628) / 100), cell: big ? -1 : cell++, stale: true, visible: false, rect: null };
+    });
+    retarget();
+    scrollTo(0, 0);
+  }
+  if (r.section) document.getElementById(r.section)?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
+  for (const a of document.querySelectorAll('[data-nav]')) {
+    r.view === 'about' && a.dataset.nav === 'about' ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  }
+});
+
+// A hovered or focused card spins its own solid and lends its shape to the large one.
+// The CV control opens the large solid into a section view.
+function point(el) {
+  const hover = el?.closest?.('[data-card]')?.dataset.card ?? null, cv = !!el?.closest?.('[data-cv]');
+  if (hover !== S.hover || cv !== S.cv) { S.hover = hover; S.cv = cv; retarget(); }
+}
+document.addEventListener('pointerover', (e) => point(e.target));
+document.addEventListener('focusin', (e) => point(e.target));
+document.addEventListener('focusout', () => point(null));
+document.documentElement.addEventListener('pointerleave', () => { point(null); S.tx = S.ty = 0; });
+addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse' || still) return;
+  S.tx = (e.clientX / innerWidth) * 2 - 1; S.ty = (e.clientY / innerHeight) * 2 - 1;
+});
+addEventListener('resize', () => { S.dirty = true; for (const s of S.slots) s.stale = true; });
+
+// ───────────────────────── WebGL2 ─────────────────────────
+// Sphere tracing with an orthographic camera. Output is premultiplied alpha:
+// the solid is opaque, the ground shadow is black with partial alpha, everything else is clear.
+const MARCH_FS = `#version 300 es
+precision highp float;
+uniform vec2 uOrigin, uSize, uView;
+uniform float uP[${NP}];
+uniform float uN, uDpr, uZoom, uLines;
+uniform mat3 uRot;
+uniform int uSteps;
+out vec4 o;
+
+vec3 gL, gCut;
+
+float smin(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; }
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+float sdBox(vec3 p, vec3 b, float r) { vec3 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r; }
+float sdCyl(vec3 p, float h, float r, float rd) { vec2 d = vec2(length(p.xz) - r + rd, abs(p.y) - h + rd); return min(max(d.x, d.y), 0.0) + length(max(d, 0.0)) - rd; }
+
+// A disabled primitive is pushed 1.2 units away from its own surface, so enabling it grows it in.
+float map(vec3 pw) {
+  vec3 p = uRot * pw;
+  float tw = uP[18] * p.y, c = cos(tw), s = sin(tw);
+  vec3 q = vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+  float k = uP[21];
+  float d = mix(sdBox(q, vec3(uP[0], uP[1], uP[2]), uP[3]), sdCyl(q, uP[1], uP[0], uP[3]), uP[4]) + (1.0 - uP[22]) * 1.2;
+
+  vec3 t = q - vec3(0.0, uP[12], 0.0);
+  float ct = cos(uP[11]), st = sin(uP[11]);
+  t = vec3(t.x, ct * t.y - st * t.z, st * t.y + ct * t.z);
+  d = smin(d, length(vec2(length(t.xz) - uP[9], t.y)) - uP[10] + (1.0 - uP[8]) * 1.2, k);
+
+  float dS = length(q - vec3(0.0, uP[7], 0.0)) - uP[6] + (1.0 - uP[5]) * 1.2;
+  d = mix(smin(d, dS, k), smax(d, -dS, 0.04), uP[23]);
+
+  d = max(d, length(q) - uP[27] - (1.0 - uP[26]) * 1.2);
+
+  d = smax(d, uP[14] - length(q.xz) - (1.0 - uP[13]) * 1.2, 0.03);
+  float ex = (1.0 - uP[28]) * 1.2;
+  d = smax(d, uP[14] - length(q.yz) - ex, 0.03);
+  d = smax(d, uP[14] - length(q.xy) - ex, 0.03);
+
+  float an = 6.2831853 / uN;
+  float a = mod(atan(q.z, q.x) + 0.5 * an, an) - 0.5 * an;
+  vec2 pr = length(q.xz) * vec2(cos(a), sin(a)) - vec2(uP[17], 0.0);
+  d = smax(d, uP[16] - length(pr) - (1.0 - uP[15]) * 1.2, 0.03);
+
+  d = max(d, -(d + 0.055) - (1.0 - uP[19]) * 1.2);       // hollow, wall 0.055
+  return max(d, dot(pw, gCut) - uP[20]);                 // section plane, fixed towards the camera
+}
+
+vec3 normal(vec3 p) {
+  const vec2 e = vec2(1.0, -1.0) * 0.0015;
+  return normalize(e.xyy * map(p + e.xyy) + e.yyx * map(p + e.yyx) + e.yxy * map(p + e.yxy) + e.xxx * map(p + e.xxx));
+}
+float ao(vec3 p, vec3 n) {
+  float occ = 0.0, sca = 1.0;
+  for (int i = 0; i < 5; i++) { float h = 0.015 + 0.1 * float(i); occ += (h - map(p + n * h)) * sca; sca *= 0.72; }
+  return clamp(1.0 - 1.7 * occ, 0.0, 1.0);
+}
+float shadow(vec3 ro, vec3 rd, float k) {
+  float res = 1.0, t = 0.03;
+  for (int i = 0; i < 22; i++) {
+    float h = map(ro + rd * t);
+    res = min(res, k * h / t);
+    t += clamp(h, 0.05, 0.25);
+    if (res < 0.01 || t > 2.4) break;
+  }
+  return clamp(res, 0.0, 1.0);
+}
+
+void main() {
+  vec2 frag = gl_FragCoord.xy - uOrigin;
+  float m = min(uSize.x, uSize.y);
+  vec2 uv = (frag - 0.5 * uSize) / m * 2.0;
+  float px = 2.0 * uZoom / m;                            // world size of one pixel
+
+  float yaw = 0.62 + uView.x, pitch = 0.46 + uView.y;
+  vec3 cd = vec3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch));
+  vec3 fw = -cd, rt = normalize(cross(fw, vec3(0.0, 1.0, 0.0))), up = cross(rt, fw);
+  gL = normalize(-0.55 * rt + vec3(0.0, 0.8, 0.0) + 0.3 * cd);
+  gCut = normalize(vec3(cd.x, 0.0, cd.z));
+
+  float gy = uP[25];
+  vec3 ro = cd * 4.0 + vec3(0.0, mix(uP[24], gy, 0.18), 0.0) + (uv.x * rt + uv.y * up) * uZoom;
+  vec3 rd = fw;
+
+  vec4 col = vec4(0.0);
+  float tc = -dot(ro, rd);
+  vec3 near = ro + rd * tc;
+  const float R = 1.3;
+  if (dot(near, near) < R * R) {
+    float hl = sqrt(R * R - dot(near, near)), t = tc - hl, t1 = tc + hl;
+    float ks = 0.9 / (1.0 + abs(uP[18]) * 0.5);
+    bool hit = false;
+    float minD = 1e9, tMin = t;
+    for (int i = 0; i < 128; i++) {
+      if (i >= uSteps) break;
+      float d = map(ro + rd * t);
+      if (d < minD) { minD = d; tMin = t; }
+      if (d < 0.4 * px) { hit = true; break; }
+      t += d * ks;
+      if (t > t1) break;
+    }
+    float cover = hit ? 1.0 : 1.0 - smoothstep(0.0, 1.6 * px, minD);
+    if (cover > 0.0) {
+      vec3 p = ro + rd * tMin;
+      vec3 n = normal(p);
+      float occ = ao(p, n);
+      float dif = max(dot(n, gL), 0.0) * shadow(p + n * 0.012, gL, 9.0);
+      float lit = 0.54 * (0.66 + 0.34 * n.y) * occ + 0.62 * dif + 0.08 * max(-n.y, 0.0) * occ;
+      vec3 c = vec3(0.975, 0.972, 0.96) * lit;
+
+      // Contour lines at regular world heights, about one CSS pixel wide.
+      float nd = dot(rd, n);
+      vec2 g = px * uLines * vec2(-rd.y * dot(rt, n) / nd, up.y - rd.y * dot(up, n) / nd);
+      float dl = abs(fract(p.y * uLines + 0.5) - 0.5) / max(length(g), 1e-5);
+      float line = (1.0 - smoothstep(0.3 * uDpr, 0.3 * uDpr + 1.0, dl)) * smoothstep(0.995, 0.93, abs(n.y)) * smoothstep(0.06, 0.22, abs(nd));
+      c *= 1.0 - 0.42 * line;
+
+      // Section face: flat dark with hatching.
+      if (uP[20] < 1.25 && abs(dot(p, gCut) - uP[20]) < 0.004 + px) {
+        float hs = abs(fract((gl_FragCoord.x + gl_FragCoord.y) / (6.0 * uDpr)) - 0.5);
+        c = mix(vec3(0.16), vec3(0.86), smoothstep(0.07, 0.17, hs));
+      }
+      c = mix(vec3(0.12), c, hit ? 1.0 : 0.3);           // partly covered pixels form a thin outline
+      col = vec4(c, 1.0) * cover;
+    }
+  }
+
+  // Shadow on the ground plane, faded out before it reaches the edge of the slot.
+  float tg = (gy - ro.y) / rd.y;
+  vec3 pg = ro + rd * tg;
+  float rg = length(pg.xz);
+  if (rg < 1.9 && col.a < 1.0) {
+    vec2 e = abs(frag / uSize * 2.0 - 1.0);
+    float fade = smoothstep(1.0, 0.72, max(e.x, e.y)) * smoothstep(1.9, 1.0, rg);
+    float sh = 1.0 - shadow(pg + vec3(0.0, 0.01, 0.0), gL, 5.0);
+    col += vec4(0.0, 0.0, 0.0, 0.22 * sh * fade) * (1.0 - col.a);
+  }
+  o = col;
+}`;
+
+// Copy a cached plate from the atlas to the page canvas.
+const BLIT_FS = `#version 300 es
+precision highp float;
+uniform sampler2D uTex;
+uniform vec2 uOrigin, uSize;
+uniform vec4 uCell;
+out vec4 o;
+void main() { o = texture(uTex, uCell.xy + (gl_FragCoord.xy - uOrigin) / uSize * uCell.zw); }`;
+
+// object-from-world rotation: turntable about y, then a fixed tilt about x. Column-major.
+const TILT = 0.2;
+function rot(ang) {
+  const c = Math.cos(ang), s = Math.sin(ang), ct = Math.cos(TILT), st = Math.sin(TILT);
+  return [c, st * s, ct * s, 0, ct, -st, -s, st * c, ct * c];
+}
+
+function start() {
+  const canvas = document.getElementById('solids');
+  const { gl } = initGL(canvas, { alpha: true, premultipliedAlpha: true });
+  const march = program(gl, FULLSCREEN_VS, MARCH_FS, { label: 'march' });
+  const blit = program(gl, FULLSCREEN_VS, BLIT_FS, { label: 'blit' });
+
+  // Plates are cached in an atlas and only re-traced while their solid moves.
+  const CELL = 512, COLS = 4, ROWS = 3;
+  const atlas = target(gl, CELL * COLS, CELL * ROWS, { type: 'u8' });
+
+  function trace(body, x, y, w, h, dpr, steps, zoom, vx, vy) {
+    gl.viewport(x, y, w, h); gl.scissor(x, y, w, h);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(march.prog);
+    gl.uniform2f(march.u.uOrigin, x, y); gl.uniform2f(march.u.uSize, w, h); gl.uniform2f(march.u.uView, vx, vy);
+    gl.uniform1fv(march.u.uP, body.p); gl.uniform1f(march.u.uN, body.n);
+    gl.uniform1f(march.u.uDpr, dpr); gl.uniform1f(march.u.uZoom, zoom); gl.uniform1f(march.u.uLines, 11);
+    gl.uniformMatrix3fv(march.u.uRot, false, rot(body.ang)); gl.uniform1i(march.u.uSteps, steps);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  // Advance every solid. Returns true while something on screen is still moving.
+  function update(dt) {
+    let moving = false;
+    const vh = innerHeight;
+    for (const s of S.slots) {
+      const r = s.el.getBoundingClientRect(), vis = r.bottom > -20 && r.top < vh + 20 && r.width > 4;
+      if (vis && !s.visible && !s.big && !still) s.body.vel = SPIN_ENTER;      // a plate that scrolls into view turns once
+      if (vis && s.rect && (r.left !== s.rect.left || r.top !== s.rect.top || r.width !== s.rect.width || r.height !== s.rect.height)) {
+        S.dirty = true;
+        if (r.width !== s.rect.width || r.height !== s.rect.height) s.stale = true;
+      }
+      if (vis !== s.visible) S.dirty = true;
+      s.rect = r; s.visible = vis;
+      if (!s.big && s.body.update(dt, still)) { s.stale = true; if (vis) moving = true; }
+    }
+    const bigVisible = S.slots.some((s) => s.big && s.visible);
+    if (S.big.update(dt, still) && bigVisible) moving = true;
+    const a = 1 - Math.exp(-4 * dt), dx = S.tx - S.vx, dy = S.ty - S.vy;
+    if (Math.abs(dx) + Math.abs(dy) > 1e-3) { S.vx += dx * a; S.vy += dy * a; if (bigVisible) moving = true; }
+    return moving;
+  }
+
+  function render() {
+    const vh = innerHeight;
+    if (canvas.style.height !== vh + 'px') canvas.style.height = vh + 'px';
+    if (sizeCanvas(canvas, S.dprCap)) for (const s of S.slots) s.stale = true;
+    canvas.style.transform = `translate3d(0,${scrollY}px,0)`;          // keep the canvas over the viewport
+    const dpr = canvas.width / canvas.clientWidth;
+    gl.enable(gl.SCISSOR_TEST);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, atlas.fbo);
+    for (const s of S.slots) {
+      if (s.big || !s.visible || !s.stale) continue;
+      const q = Math.min(dpr, 1.5), f = Math.min(1, CELL / (Math.max(s.rect.width, s.rect.height) * q));
+      s.rw = Math.max(8, Math.floor(s.rect.width * q * f)); s.rh = Math.max(8, Math.floor(s.rect.height * q * f));
+      s.cx = (s.cell % COLS) * CELL; s.cy = (Math.floor(s.cell / COLS) % ROWS) * CELL;
+      trace(s.body, s.cx, s.cy, s.rw, s.rh, q * f, 64, 0.98, 0, 0);
+      s.stale = false;
+    }
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height); gl.scissor(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    for (const s of S.slots) {
+      if (!s.visible) continue;
+      const x = Math.round(s.rect.left * dpr), y = Math.round((vh - s.rect.bottom) * dpr);
+      const w = Math.round(s.rect.width * dpr), h = Math.round(s.rect.height * dpr);
+      if (s.big) { trace(s.body, x, y, w, h, dpr, 88, S.view === 'home' ? 0.84 : S.view === 'post' ? 0.9 : 0.98, S.vx * 0.3, -S.vy * 0.1); continue; }
+      gl.viewport(x, y, w, h); gl.scissor(x, y, w, h);
+      gl.useProgram(blit.prog);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlas.tex); gl.uniform1i(blit.u.uTex, 0);
+      gl.uniform2f(blit.u.uOrigin, x, y); gl.uniform2f(blit.u.uSize, w, h);
+      gl.uniform4f(blit.u.uCell, s.cx / atlas.w, s.cy / atlas.h, s.rw / atlas.w, s.rh / atlas.h);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.disable(gl.SCISSOR_TEST);
+    S.dirty = false;
+    S.frames = (S.frames || 0) + 1;
+  }
+
+  // Debug hook: advance n frames of 1/60 s and draw. The loop below is throttled in a hidden tab.
+  window.__step = (n = 1) => { for (let i = 0; i < n; i++) update(1 / 60); render(); return S.frames; };
+
+  let last = performance.now(), slow = 0;
+  function frame(now) {
+    const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
+    const moving = update(dt);
+    if (moving || S.dirty) render();
+    // Drop the backing resolution when frames stay long. Gaps over 100 ms are a hidden tab, not load.
+    if (moving && raw < 0.1) { slow = raw > 0.026 ? slow + 1 : Math.max(0, slow - 2); if (slow > 50 && S.dprCap > 1) { S.dprCap -= 0.5; slow = 0; S.dirty = true; } }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+mountSwitcher('c-solid', 'light');
+try { start(); } catch (e) { glFallback(e, 'light'); }
+</script>
+</body>
+</html>

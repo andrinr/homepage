@@ -1,0 +1,102 @@
+/* Orange is the web, the cells in it are the cards. Headings in Unbounded, reading pages on white. */
+:root {
+  --web: var(--c-orange); --web-ink: var(--c-ground);                    /* the web, and what is written on it */
+  --tag: var(--web); --tag-ink: var(--web-ink);                          /* the label on a picture */
+  --pick: var(--c-ground); --pick-ink: var(--c-white);                   /* the filter that is on */
+  --void: color-mix(in srgb, var(--c-orange), var(--c-amber) 62%); --void-ink: var(--c-ground);      /* a cell of text */
+  --now: var(--c-white); --now-ink: var(--c-ground);                     /* the one being read */
+  --head: 'Unbounded', sans-serif; --text: 'Geist', system-ui, sans-serif; --reading: var(--text);
+  --weight: 400; --width: 100%; --track: -.05em;                         /* of headings */
+  --big: 1; --small: 1;                                                  /* evens out how large the typefaces look: headings, labels */
+  --side: clamp(230px, 24vw, 370px); --in: clamp(28px, 6vw, 110px);      /* the left column, and the space from it to the text */
+}
+html { font-family: var(--text); }
+h1, h2, .tag b, .what b, .foot .mail, .bar, .index b { font-family: var(--head); font-weight: var(--weight); font-stretch: var(--width); }
+.bar { font-size: calc(var(--small) * 13px); }
+.bar.solid { background: var(--web); color: var(--web-ink); }
+.bar.solid nav a { color: inherit; }
+.bar nav a[aria-current] { text-decoration: underline 2px; text-underline-offset: 7px; }
+.btn { font-size: 15px; }
+
+.land { height: calc(100svh + 2px); display: grid; align-content: end; padding: 0 var(--pad) clamp(40px, 7vh, 76px); }
+.land h1 { font-size: calc(var(--big) * clamp(34px, 6.6vw, 104px)); line-height: 1; letter-spacing: var(--track); }
+.lede { margin-top: 24px; font-size: clamp(17px, 1.5vw, 22px); line-height: 1.35; }
+.land .links { margin-top: 24px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 30px; font-size: 12px; color: var(--mute); }
+.legend b { font-weight: 400; color: var(--ink); }
+
+.web { position: relative; background: var(--web); color: var(--web-ink); padding: clamp(70px, 11vh, 120px) clamp(10px, 1.4vw, 20px) clamp(10px, 1.4vw, 20px); }
+.web header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 18px; padding: 0 clamp(8px, 1.8vw, 28px) clamp(22px, 4vh, 40px); }
+.web h2, .about h2 { font-size: calc(var(--big) * clamp(30px, 4.6vw, 72px)); line-height: .9; letter-spacing: var(--track); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chips button { height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: inherit; font: 500 15px/1 var(--text); cursor: pointer; }
+.chips button:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.chips button[aria-pressed="true"] { background: var(--pick); color: var(--pick-ink); }
+
+/* The work as a list, for layouts that have it */
+.index { display: none; list-style: none; margin: 0; padding: 0; }
+.cells { position: relative; --area: 100000; --columns: 400; }           /* px² of a cell of size 1, px of a column */
+.cell { position: absolute; inset: 0; background: var(--c-void); outline: none; }
+.cell img { position: absolute; object-fit: cover; }
+.tag { position: absolute; translate: -50% -50%; display: grid; gap: 5px; width: max-content; padding: 9px 15px 10px; border-radius: 18px; background: var(--tag); color: var(--tag-ink); }
+.tag b { font-size: calc(var(--small) * clamp(12px, 1.02vw, 16px)); line-height: 1.18; letter-spacing: -.03em; text-wrap: balance; }
+.tag i { font: 12px/1 'Geist Mono', monospace; }
+.more { display: none; max-width: 34ch; font-size: 14px; line-height: 1.35; text-wrap: balance; }
+.hot .more { display: block; }
+.hot:focus-visible .tag { background: var(--c-white); }
+.cell.text { background: var(--void); }
+.cell.text .tag { background: none; padding: 0; color: var(--void-ink); text-align: center; }
+.cell.text.hot { background: color-mix(in srgb, var(--void), var(--now) 45%); }
+
+/* The field lies behind the page: what shows it has no ground of its own */
+.post > :not(.open), .about { color-scheme: light; background: var(--ground); color: var(--ink); }
+.post > :last-child { padding-bottom: clamp(80px, 14vh, 150px); }
+.post .open { height: clamp(320px, 56svh, 640px); }
+.post > header { padding: clamp(40px, 7vh, 76px) var(--pad) clamp(34px, 6vh, 60px) calc(var(--side) + var(--in)); }
+.post h1 { margin-top: 18px; max-width: 16em; font-size: calc(var(--big) * clamp(28px, 4.5vw, 66px)); line-height: 1.06; letter-spacing: var(--track); text-wrap: balance; }
+.post .lede { max-width: 46ch; font-size: clamp(18px, 1.6vw, 22px); }
+.meta { margin-top: 20px; font-size: 13px; color: var(--mute); }
+.back { font: 13px/1 'Geist Mono', monospace; color: var(--mute); }
+/* The text with its contents beside it: a column of the web along the edge of the window */
+.read { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); border-top: 12px solid var(--web); }
+.body { width: 100%; max-width: calc(720px + var(--in) + var(--pad)); padding: clamp(44px, 8vh, 84px) var(--pad) 0 var(--in); font-family: var(--reading); }
+.toc { position: sticky; top: 60px; align-self: start; height: calc(100svh - 60px); background: var(--web); }
+.toc .cell { border: 0; padding: 0; font: inherit; cursor: pointer; }
+.toc .tag b { font-size: calc(var(--small) * 14px); }
+.toc .cell[aria-current] { background: var(--now); }
+.toc .cell[aria-current] .tag { color: var(--now-ink); }
+.body h2 { font-size: calc(var(--big) * 23px); font-weight: var(--weight); letter-spacing: var(--track); }
+.body pre, .body figure img { border-radius: 26px; }
+
+.about { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(28px, 5vw, 80px) 0; padding: clamp(70px, 11vh, 120px) var(--pad) clamp(70px, 12vh, 130px); }
+.bio { font-size: clamp(18px, 1.5vw, 22px); line-height: 1.45; max-width: 48ch; margin-bottom: .9em; }
+.about .links { margin-top: 28px; }
+/* The timeline: a line at the start of every year, a bar from the start of an entry to its end (--a, --b) */
+.time { grid-column: 1 / -1; position: relative; padding: 38px 0 6px; }
+.years span { position: absolute; top: 0; bottom: 0; padding-left: 7px; border-left: 1px solid var(--line); font: 12px/1 'Geist Mono', monospace; color: var(--mute); }
+.time ol { position: relative; list-style: none; margin: 0; padding: 0; }
+.time a { position: relative; display: block; height: 46px; }
+.time i { position: absolute; left: var(--a); width: calc(var(--b) - var(--a)); top: 17px; height: 12px; border-radius: 999px; background: var(--ink); }
+.what { position: absolute; top: 50%; translate: 0 -50%; padding: 3px 14px; background: var(--ground); font-size: 15px; line-height: 1.3; }
+.before .what { right: calc(100% - var(--a)); text-align: right; }
+.after .what { left: var(--b); }
+.what b { margin-right: .5em; font-size: calc(var(--small) * 14px); letter-spacing: -.03em; }
+.time a:hover b { text-decoration: underline; text-underline-offset: 4px; }
+
+.foot { min-height: 76svh; display: grid; align-content: end; justify-items: start; gap: 18px; padding: 0 var(--pad) clamp(40px, 7vh, 76px); }
+.foot .mail { font-size: calc(var(--big) * clamp(17px, 3.3vw, 52px)); letter-spacing: var(--track); }
+.foot .k, .foot .fine { font-size: 12px; color: var(--mute); }
+
+@media (max-width: 880px) { .read { display: block; } .toc { display: none; } .body { margin: 0 auto; padding-left: var(--pad); } .post > header { padding-left: max(var(--pad), 50vw - 360px); } }
+@media (max-width: 880px) {
+  /* No room beside the bars: the words stand above them, along the side they had more room on */
+  .about { display: block; }
+  .about .col { margin: 26px 0 54px; }
+  .time a { display: grid; height: auto; padding: 9px 0; }
+  .time i { position: static; margin-left: var(--a); margin-top: 7px; height: 10px; }
+  .what { position: static; translate: none; padding: 0; background: none; font-size: 14px; }
+  .what b { display: block; margin: 0; }
+  .before .what { margin-right: calc(100% - var(--b)); text-align: right; }
+  .after .what { margin-left: var(--a); }
+}
+@media (max-width: 560px) { .tag { padding: 7px 10px 8px; border-radius: 14px; } .tag i { display: none; } .more { font-size: 13px; } .years span:nth-child(even) { font-size: 0; } }

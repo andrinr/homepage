@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B · Descent — Andrin Rehmann</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+:root { --paper: #f4f1ea; --ink: #1a1917; --soft: #34322d; --mute: #5f5b54; --pad: clamp(20px, 4.2vw, 64px); --gut: 30px; }
+* { box-sizing: border-box; }
+html { background: var(--paper); color: var(--ink); font-family: 'Newsreader', Georgia, serif; -webkit-font-smoothing: antialiased; }
+body { margin: 0; }
+a { color: inherit; }
+
+#field { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+.bar, main { position: relative; z-index: 1; }
+
+.bar { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding: 10px var(--pad) 0;
+  font: 500 13px/1 'IBM Plex Mono', monospace; letter-spacing: .02em; }
+.bar a { text-decoration: none; padding: 16px 0; display: inline-block; }
+.bar nav { display: flex; gap: clamp(16px, 2.6vw, 36px); }
+.bar nav a { color: var(--mute); }
+.bar nav a:hover, .bar nav a[aria-current] { color: var(--ink); text-decoration: underline; text-underline-offset: 5px; }
+.hud { color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hud b { color: var(--ink); font-weight: 500; }
+
+/* Markers: one point per list entry. Each is a minimum of the landscape behind the page. */
+.pt { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--ink); }
+
+.label { margin: 0 0 6px; font: 500 13px/1 'IBM Plex Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+
+/* Home */
+.hero { padding: clamp(40px, 10vh, 120px) var(--pad) clamp(56px, 11vh, 130px); }
+/* The headline sits on a rise, so the paths run away from it. */
+.hill { position: absolute; left: 45%; top: 50%; width: 1px; height: 1px; }
+.hero h1 { position: relative; margin: 0; max-width: 10.5ch; font-weight: 400; font-size: clamp(52px, 9.4vw, 150px); line-height: .95; letter-spacing: -.03em; }
+.hero .lede { margin: clamp(22px, 3.4vh, 40px) 0 0; max-width: 31ch; font-size: clamp(20px, 1.9vw, 27px); line-height: 1.3; }
+.hero .lede b { font-weight: 500; }
+.hero .who { margin: 14px 0 0; font: 13px/1.4 'IBM Plex Mono', monospace; color: var(--mute); }
+
+.cols { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); gap: clamp(44px, 7vw, 120px); padding: 0 var(--pad); }
+.cols section { padding-left: var(--gut); }
+.rows { padding: 2px 0; }
+.row { position: relative; display: block; padding: 15px 0 17px; text-decoration: none; }
+.row .pt { left: -27px; top: 28px; transition: transform .2s; }
+.row:hover .pt, .row:focus-visible .pt { transform: scale(1.7); }
+.row .h { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; }
+.row .t { font-size: clamp(23px, 2vw, 29px); font-weight: 500; line-height: 1.14; letter-spacing: -.012em; }
+.row .m { flex: none; font: 12px/1.4 'IBM Plex Mono', monospace; letter-spacing: .03em; color: var(--mute); white-space: nowrap; }
+.row .d { display: block; margin-top: 6px; max-width: 47ch; font-size: 18px; line-height: 1.38; color: var(--soft); }
+.row:hover .t, .row:focus-visible .t { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.row:focus-visible { outline: none; }
+
+footer { display: flex; flex-wrap: wrap; gap: 4px 30px; padding: clamp(80px, 15vh, 150px) var(--pad) 90px calc(var(--pad) + var(--gut));
+  font: 13px/1.4 'IBM Plex Mono', monospace; color: var(--mute); }
+footer a { text-decoration: none; padding: 14px 0; }
+footer a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 5px; }
+
+/* Post: one centred column. The landscape stays in the margins. */
+.post .col { width: min(100%, 716px); margin: 0 auto; padding: clamp(36px, 8vh, 96px) 38px 130px; }
+.back { display: inline-block; padding: 14px 0; font: 13px/1 'IBM Plex Mono', monospace; color: var(--mute); text-decoration: none; }
+.back:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 5px; }
+.post h1 { margin: 18px 0 0; font-weight: 400; font-size: clamp(38px, 5vw, 62px); line-height: 1; letter-spacing: -.025em; }
+.post .meta { margin: 20px 0 48px; font: 13px/1 'IBM Plex Mono', monospace; color: var(--mute); }
+.body { font-size: 20px; line-height: 1.56; }
+.body p { margin: 0 0 1.1em; }
+.body h2 { position: relative; margin: 2em 0 .6em; font-size: 29px; font-weight: 500; letter-spacing: -.015em; line-height: 1.15; }
+.body h2 .pt { left: -68px; top: 14px; }
+.body pre { margin: 1.5em 0; padding: 18px 20px; background: rgba(26, 25, 23, .06); overflow-x: auto; font: 14px/1.55 'IBM Plex Mono', monospace; }
+.body .eq { padding: 4px 0 4px 22px; font: 17px/1.4 'IBM Plex Mono', monospace; white-space: pre-wrap; }
+.body ul { margin: 0 0 1.1em; padding-left: 1.1em; }
+.body li { margin: .25em 0; }
+
+/* About: text left, the CV at the deepest minimum on the right. */
+.about { display: grid; grid-template-columns: minmax(0, 740px) minmax(390px, 1fr); grid-template-areas: "intro side" "rest side"; padding: 0 0 40px; }
+.intro { grid-area: intro; padding: clamp(36px, 8vh, 96px) 38px 34px var(--pad); }
+.rest { grid-area: rest; padding: 10px 38px 30px calc(var(--pad) + var(--gut)); }
+.side { grid-area: side; padding: 0 var(--pad) 0 0; }
+.about h1 { margin: 0 0 30px; font-weight: 400; font-size: clamp(44px, 6vw, 88px); line-height: .96; letter-spacing: -.03em; }
+.bio p { margin: 0 0 .8em; max-width: 33ch; font-size: clamp(21px, 1.9vw, 27px); line-height: 1.34; }
+.cv { position: sticky; top: 40vh; display: flex; align-items: center; gap: 16px; width: max-content; margin: 44vh auto 30vh; height: 68px; padding: 0 26px 0 28px;
+  border-radius: 6px; background: var(--ink); color: var(--paper); text-decoration: none; font-size: 23px; font-weight: 500; }
+.cv .m { font: 12px/1 'IBM Plex Mono', monospace; letter-spacing: .08em; opacity: .75; }
+.cv svg { width: 19px; height: 19px; }
+.cv:hover, .cv:focus-visible { background: #000; outline: none; }
+.rest .label { margin-top: clamp(44px, 7vh, 76px); }
+.rest .label:first-child { margin-top: 0; }
+.tl .row { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 2px 20px; padding: 12px 0 13px; }
+.tl .row .pt { top: 24px; }
+.tl .row .y { font: 13px/1.9 'IBM Plex Mono', monospace; color: var(--mute); font-variant-numeric: tabular-nums; }
+.tl .row .t { font-size: 23px; }
+.tl .row .d { margin-top: 3px; }
+
+@media (max-width: 980px) {
+  .about { grid-template-columns: minmax(0, 1fr); grid-template-areas: "intro" "side" "rest"; }
+  .intro { padding-right: var(--pad); }
+  .rest { padding-right: var(--pad); }
+  .side { padding: 0 var(--pad); }
+  .cv { position: static; margin: 80px auto 100px; }
+}
+@media (max-width: 860px) {
+  .cols { grid-template-columns: minmax(0, 1fr); gap: 64px; }
+  .post .col { padding-left: var(--pad); padding-right: var(--pad); }
+  .body h2 .pt { display: none; }
+  .hud { display: none; }
+}
+@media (max-width: 520px) {
+  .row .h { display: block; }
+  .row .m { display: block; margin-top: 4px; }
+  .tl .row { grid-template-columns: 96px minmax(0, 1fr); }
+  .body { font-size: 19px; }
+}
+@media (prefers-reduced-motion: reduce) { .row .pt { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="field" aria-hidden="true"></canvas>
+
+<header class="bar">
+  <a href="#/">Andrin Rehmann</a>
+  <span class="hud" title="Value of the landscape under the pointer">f <b id="hudF">—</b></span>
+  <nav aria-label="Main">
+    <a href="#/work">Work</a>
+    <a href="#/writing">Writing</a>
+    <a href="#/about" data-nav="about">About</a>
+  </nav>
+</header>
+
+<main id="view"></main>
+
+<script type="module">
+import { me, projects, posts, timeline, postBody } from '../../shared/content.js';
+import { onRoute, mountSwitcher, esc, reducedMotion } from '../../shared/site.js';
+import { initGL, program, target, sizeCanvas, FULLSCREEN_VS, glFallback } from '../../shared/gl.js';
+
+// ───────────────────────── Views ─────────────────────────
+const view = document.getElementById('view');
+const pt = '<i class="pt" data-anchor aria-hidden="true"></i>';
+const arrow = '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.5v10M4.5 8.5 9 13l4.5-4.5M3 15.5h12"/></svg>';
+
+const home = () => `
+  <section class="hero">
+    <h1 data-quiet-narrow>${esc(me.motto)}<i class="hill" data-anchor data-depth="-1.3" data-sigma="230" aria-hidden="true"></i></h1>
+    <p class="lede"><b>${esc(me.name)}.</b> ${esc(me.tagline)}</p>
+    <p class="who">${esc(me.place)}</p>
+  </section>
+  <div class="cols">
+    <section id="work">
+      <h2 class="label">Work</h2>
+      <div class="rows" data-quiet>
+        ${projects.map((p) => `
+          <a class="row" href="${esc(p.href)}">${pt}
+            <span class="h"><span class="t">${esc(p.title)}</span><span class="m">${esc(p.kind)} · ${p.year}</span></span>
+            <span class="d">${esc(p.blurb)}</span>
+          </a>`).join('')}
+      </div>
+    </section>
+    <section id="writing">
+      <h2 class="label">Writing</h2>
+      <div class="rows" data-quiet>
+        ${posts.map((p) => `
+          <a class="row" href="#/post/${p.slug}">${pt}
+            <span class="h"><span class="t">${esc(p.title)}</span></span>
+            <span class="d">${esc(p.summary)}</span>
+            <span class="m">${p.date} · ${p.minutes} min</span>
+          </a>`).join('')}
+      </div>
+    </section>
+  </div>
+  <footer>${me.links.map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join('')}</footer>`;
+
+const post = (slug) => {
+  const p = posts.find((x) => x.slug === slug) || posts[0];
+  return `
+  <article class="post">
+    <div class="col" data-quiet>
+      <a class="back" href="#/writing">← Writing</a>
+      <h1>${esc(p.title)}</h1>
+      <p class="meta">${p.date} · ${p.minutes} min</p>
+      <div class="body">${postBody}</div>
+    </div>
+  </article>`;
+};
+
+const about = () => `
+  <section class="about">
+    <div class="intro" data-quiet>
+      <h1>About</h1>
+      <div class="bio">${me.bio.map((b) => `<p>${esc(b)}</p>`).join('')}</div>
+    </div>
+    <aside class="side">
+      <a class="cv" href="${esc(me.cv.href)}" data-anchor data-depth="3" data-sigma="88">${esc(me.cv.label)} <span class="m">${esc(me.cv.meta)}</span> ${arrow}</a>
+    </aside>
+    <div class="rest">
+      <h2 class="label">Timeline</h2>
+      <div class="rows tl" data-quiet>
+        ${timeline.map((t) => `
+          <a class="row" href="${esc(t.href)}">${pt}
+            <span class="y">${esc(t.date)}</span>
+            <span><span class="t">${esc(t.place)}</span><span class="d">${esc(t.text)}</span></span>
+          </a>`).join('')}
+      </div>
+      <h2 class="label">Contact</h2>
+      <div class="rows tl" data-quiet>
+        ${me.links.map((l) => `
+          <a class="row" href="${esc(l.href)}">${pt}
+            <span class="y">${esc(l.label)}</span><span><span class="t">${esc(l.text)}</span></span>
+          </a>`).join('')}
+      </div>
+    </div>
+  </section>`;
+
+// ───────────────────────── State ─────────────────────────
+const S = { view: 'home', seed: 1, hot: null, ptr: null };
+window.__S = S;   // for debugging from the console
+const hash = (s) => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
+let afterRoute = () => {};
+
+onRoute((r) => {
+  const seed = r.view === 'post' ? 100 + (hash(r.slug) % 900) : r.view === 'about' ? 7 : 1;
+  const same = r.view === S.view && seed === S.seed && view.childElementCount;
+  if (!same) {
+    view.innerHTML = r.view === 'post' ? post(r.slug) : r.view === 'about' ? about() : home();
+    // Section headings of a post get a minimum in the left margin.
+    for (const h of view.querySelectorAll('.body h2')) h.insertAdjacentHTML('afterbegin', pt);
+    S.view = r.view; S.seed = seed; S.hot = null;      // a new seed restarts every optimiser
+    scrollTo(0, 0);
+    afterRoute();
+  }
+  if (r.section) document.getElementById(r.section)?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
+  for (const a of document.querySelectorAll('[data-nav]')) {
+    r.view === a.dataset.nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  }
+});
+
+// The hovered entry's well deepens, so more paths end there.
+view.addEventListener('pointerover', (e) => {
+  const host = e.target.closest?.('.row, .cv');
+  S.hot = !host ? null : host.matches('[data-anchor]') ? host : host.querySelector('[data-anchor]');
+});
+addEventListener('pointermove', (e) => { S.ptr = [e.clientX, e.clientY]; });
+document.documentElement.addEventListener('pointerleave', () => { S.ptr = null; });
+
+// ───────────────────────── WebGL2 ─────────────────────────
+const MODES = 8, MAX_ANCHORS = 24, MAX_QUIET = 6;
+const ACCENT = 8;            // optimisers released from the pointer
+const SUBSTEPS = 2;          // descent steps per frame
+const COPIES = 3;            // optimisers per start point, out of phase
+const NMAX = 36000;
+const SPACING = 30;          // lattice of start points, CSS px
+const INK = 0.085;           // ink one pass leaves on a pixel
+const DOT = 0.3;             // ink one start leaves on its lattice point
+const LINES = 5.0;           // isolines per unit of f
+
+// f(x) = sum of plane waves - sum of Gaussian wells at the anchors. x in document pixels.
+// Each well also cancels the slope of the waves at its centre, so the anchor itself is the minimum.
+const FIELD = `
+uniform vec4 uModes[${MODES}];              // kx, ky, amplitude, phase
+uniform vec4 uAnchor[${MAX_ANCHORS}];       // x, y, 1 / (2 sigma^2), depth
+uniform vec4 uTilt[${MAX_ANCHORS}];         // gradient of the waves at the anchor
+uniform int uNA;
+float field(vec2 x) {
+  float f = 0.0;
+  for (int m = 0; m < ${MODES}; m++) f += uModes[m].z * cos(dot(uModes[m].xy, x) + uModes[m].w);
+  for (int j = 0; j < ${MAX_ANCHORS}; j++) {
+    if (j >= uNA) break;
+    vec2 d = x - uAnchor[j].xy;
+    f -= (uAnchor[j].w + dot(uTilt[j].xy, d)) * exp(-dot(d, d) * uAnchor[j].z);
+  }
+  return f;
+}
+vec2 grad(vec2 x) {
+  vec2 g = vec2(0.0);
+  for (int m = 0; m < ${MODES}; m++) g -= uModes[m].z * uModes[m].xy * sin(dot(uModes[m].xy, x) + uModes[m].w);
+  for (int j = 0; j < ${MAX_ANCHORS}; j++) {
+    if (j >= uNA) break;
+    vec2 d = x - uAnchor[j].xy;
+    float e = exp(-dot(d, d) * uAnchor[j].z);
+    g += e * ((uAnchor[j].w + dot(uTilt[j].xy, d)) * 2.0 * uAnchor[j].z * d - uTilt[j].xy);
+  }
+  return g;
+}`;
+
+// Pass 1 (transform feedback). One optimiser per vertex: gradient descent with momentum and a little noise.
+// Start points form a lattice; an optimiser that has converged or aged returns to its start point.
+const UPDATE_VS = `#version 300 es
+precision highp float;
+precision highp int;
+layout(location = 0) in vec4 aA;            // position, velocity
+layout(location = 1) in vec2 aB;            // life, fresh
+out vec4 oA;
+out vec2 oB;
+uniform vec4 uView;                         // spawn rectangle, document px
+uniform vec2 uPtr;
+uniform float uEta, uMu, uNoise, uMaxV, uRestart;
+uniform uint uFrame;
+uniform int uAccent, uRelease, uCopies;
+uniform ivec2 uLat;
+uniform float uSp;
+${FIELD}
+uint pcg(uint v) {
+  uint s = v * 747796405u + 2891336453u;
+  uint w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u;
+  return (w >> 22u) ^ w;
+}
+void main() {
+  uint h0 = pcg(uint(gl_VertexID) + uFrame * 1000003u);
+  uint h1 = pcg(h0);
+  uint h2 = pcg(h1);
+  vec3 r = vec3(float(h0), float(h1), float(h2)) / 4294967295.0;
+  vec2 x = aA.xy;
+  vec2 v = aA.zw;
+  float life = aB.x;
+  float fresh = 0.0;
+  bool accent = gl_VertexID < uAccent;
+  bool move = true;
+  if (accent) {
+    if (gl_VertexID == uRelease) { x = uPtr; v = vec2(0.0); life = 1100.0; fresh = 1.0; move = false; }
+    else if (life <= 0.0 || uRestart > 0.5) { life = 0.0; fresh = 1.0; move = false; }      // parked
+  } else {
+    bool gone = x.x < uView.x - 90.0 || x.y < uView.y - 90.0 || x.x > uView.z + 90.0 || x.y > uView.w + 90.0;
+    if (uRestart > 0.5 || life <= 0.0 || gone) {
+      // Every optimiser starts from its own lattice point and takes the same path again,
+      // so the paths stay in place and only change when the landscape does.
+      int site = (gl_VertexID - uAccent) / uCopies;
+      x = vec2((float(site % uLat.x) + 0.5) * uSp + uView.x, (floor(uView.y / uSp) + float(site / uLat.x) + 0.5) * uSp);
+      v = vec2(0.0);
+      life = mix(300.0, 520.0, r.z);
+      fresh = 1.0;
+      move = false;
+    }
+  }
+  if (move) {
+    float cap = accent ? uMaxV * 0.6 : uMaxV;
+    v = uMu * v - uEta * grad(x) + (r.xy - 0.5) * uNoise * (accent ? 0.2 : 1.0);
+    float s = length(v);
+    if (s > cap) { v *= cap / s; s = cap; }
+    x += v;
+    life -= s < 0.16 ? 8.0 : 1.0;            // converged optimisers retire early
+  }
+  oA = vec4(x, v);
+  oB = vec2(life, fresh);
+  gl_Position = vec4(0.0, 0.0, 0.0, 1.0);
+}`;
+const NULL_FS = `#version 300 es
+precision highp float;
+out vec4 o;
+void main() { o = vec4(0.0); }`;
+
+// Pass 2. Each step is drawn as a segment from the old position to the new one, blended additively into the trail target.
+const LINE_VS = `#version 300 es
+precision highp float;
+layout(location = 0) in vec4 aPrev;
+layout(location = 1) in vec4 aNext;
+layout(location = 2) in vec2 aFlag;
+uniform vec2 uRes;
+uniform float uScroll, uPoint;
+uniform int uMode, uAccentN;                // 0: step segments, 1: accent points, 2: start points
+void main() {
+  bool fresh = aFlag.y > 0.5;
+  bool cull = uMode == 2 ? (!fresh || gl_InstanceID < uAccentN) : fresh;
+  vec2 x = (gl_VertexID == 0 && uMode != 2) ? aPrev.xy : aNext.xy;
+  vec2 ndc = (x - vec2(0.0, uScroll)) / uRes * 2.0 - 1.0;
+  gl_Position = cull ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(ndc.x, -ndc.y, 0.0, 1.0);
+  gl_PointSize = uPoint;
+}`;
+const LINE_FS = `#version 300 es
+precision highp float;
+uniform vec4 uColor;
+uniform float uRound;
+out vec4 o;
+void main() {
+  float a = 1.0;
+  if (uRound > 0.5) a = smoothstep(1.0, 0.5, length(gl_PointCoord - 0.5) * 2.0);
+  o = uColor * a;
+}`;
+
+// Trails fade every frame and move with the page when it scrolls.
+const FADE_FS = `#version 300 es
+precision highp float;
+uniform sampler2D uSrc;
+uniform ivec2 uShift;
+uniform vec2 uFade;
+out vec4 o;
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy) + uShift;
+  ivec2 size = textureSize(uSrc, 0);
+  if (p.x < 0 || p.y < 0 || p.x >= size.x || p.y >= size.y) { o = vec4(0.0); return; }
+  vec4 t = texelFetch(uSrc, p, 0);
+  o = vec4(t.r * uFade.x, t.g * uFade.y, 0.0, 1.0);
+}`;
+
+// Pass 3. Paper, isolines of f, trails as ink, the pointer path in the accent colour.
+const SHOW_FS = `#version 300 es
+precision highp float;
+uniform sampler2D uTrail;
+uniform vec2 uCanvas;
+uniform float uDpr, uScroll, uLines, uDim, uGain;
+uniform vec4 uQuiet[${MAX_QUIET}];          // text blocks, viewport px
+uniform int uNQ;
+${FIELD}
+out vec4 o;
+float iso(float lv) {
+  float d = abs(fract(lv - 0.5) - 0.5) / max(fwidth(lv), 1e-5);
+  return 1.0 - smoothstep(0.45, 1.15, d);
+}
+float quiet(vec2 px) {
+  float m = 1.0;
+  for (int i = 0; i < ${MAX_QUIET}; i++) {
+    if (i >= uNQ) break;
+    vec2 d = min(px - uQuiet[i].xy, uQuiet[i].zw - px);
+    m = min(m, mix(1.0, uDim, smoothstep(-16.0, 4.0, min(d.x, d.y))));
+  }
+  return m;
+}
+void main() {
+  vec2 px = vec2(gl_FragCoord.x, uCanvas.y - gl_FragCoord.y) / uDpr;
+  float lv = field(px + vec2(0.0, uScroll)) * uLines;
+  float m = quiet(px);
+  vec4 t = texelFetch(uTrail, ivec2(gl_FragCoord.xy), 0);
+  vec3 paper = vec3(0.957, 0.945, 0.918);
+  vec3 ink = vec3(0.102, 0.098, 0.090);
+  vec3 accent = vec3(0.820, 0.235, 0.110);
+  vec3 col = mix(paper, ink, (iso(lv) * 0.12 + iso(lv / 5.0) * 0.13) * mix(0.55, 1.0, m));
+  col = mix(col, ink, (1.0 - exp(-t.r * uGain)) * 0.86 * m);
+  col = mix(col, accent, (1.0 - exp(-t.g * 2.4)) * mix(0.6, 1.0, m));
+  o = vec4(col, 1.0);
+}`;
+
+function mulberry(a) {
+  return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+// A few long plane waves. Amplitude grows with wavelength; the sum has an rms of about 0.9.
+function makeModes(seed) {
+  const rnd = mulberry(seed * 7919 + 13), out = new Float32Array(MODES * 4);
+  let sum = 0;
+  for (let m = 0; m < MODES; m++) {
+    const lambda = 420 * Math.pow(1250 / 420, rnd()), k = (2 * Math.PI) / lambda, a = rnd() * 2 * Math.PI;
+    const amp = Math.pow(lambda / 800, 0.8);
+    sum += amp * amp / 2;
+    out.set([k * Math.cos(a), k * Math.sin(a), amp, rnd() * 2 * Math.PI], m * 4);
+  }
+  const norm = 0.9 / Math.sqrt(sum);
+  for (let m = 0; m < MODES; m++) out[m * 4 + 2] *= norm;
+  return out;
+}
+
+function start() {
+  const canvas = document.getElementById('field');
+  const { gl, caps } = initGL(canvas);
+  const upd = program(gl, UPDATE_VS, NULL_FS, { feedback: ['oA', 'oB'], label: 'update' });
+  const line = program(gl, LINE_VS, LINE_FS, { label: 'line' });
+  const fade = program(gl, FULLSCREEN_VS, FADE_FS, { label: 'fade' });
+  const show = program(gl, FULLSCREEN_VS, SHOW_FS, { label: 'show' });
+
+  // Optimiser state: two copies, swapped every step.
+  const N = NMAX;
+  let n = 0, nx = 1, ny = 1, sp = SPACING;      // optimisers in use, lattice size and spacing
+  const bufA = [0, 1].map(() => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(N * 4), gl.DYNAMIC_COPY); return b; });
+  const bufB = [0, 1].map(() => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(N * 2), gl.DYNAMIC_COPY); return b; });
+  const attrib = (loc, buf, size, divisor) => {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(loc, divisor);
+  };
+  const updVAO = [0, 1].map((i) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); attrib(0, bufA[i], 4, 0); attrib(1, bufB[i], 2, 0); return v; });
+  const lineVAO = [0, 1].map((i) => { const v = gl.createVertexArray(); gl.bindVertexArray(v);
+    attrib(0, bufA[i], 4, 1); attrib(1, bufA[1 - i], 4, 1); attrib(2, bufB[1 - i], 2, 1); return v; });
+  gl.bindVertexArray(null);
+  const tf = [0, 1].map((i) => { const t = gl.createTransformFeedback(); gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, t);
+    gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, bufA[i]); gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 1, bufB[i]); return t; });
+  gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null);
+  gl.bindBuffer(gl.ARRAY_BUFFER, null);
+  gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER, null);
+
+  let trail = null, cur = 0, ps = 0, seed = null, modes = null, restart = true, frameNo = 1;
+  let lastSd = Math.round(scrollY * (canvas.width / Math.max(1, canvas.clientWidth)) || 0);
+  let anchors = { data: new Float32Array(MAX_ANCHORS * 4), tilt: new Float32Array(MAX_ANCHORS * 4), n: 0 }, quiet = { data: new Float32Array(MAX_QUIET * 4), n: 0 };
+  let relIdx = 0, sinceRel = 1e9, lastRel = [-1e9, -1e9];
+
+  function clearTrails() {
+    for (const t of trail || []) { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
+  }
+  function rebuild() {
+    for (const t of trail || []) t.dispose();
+    const type = caps.f16 ? 'f16' : 'u8';
+    trail = [0, 1].map(() => target(gl, canvas.width, canvas.height, { type, filter: gl.NEAREST }));
+    clearTrails();
+    const W = canvas.clientWidth + 100, H = canvas.clientHeight + 100;
+    sp = Math.max(SPACING, Math.sqrt((W * H * COPIES) / (NMAX - ACCENT)));
+    nx = Math.ceil(W / sp); ny = Math.ceil(H / sp);
+    n = Math.min(NMAX, ACCENT + nx * ny * COPIES);
+    restart = true;
+  }
+
+  // Wells. Depth and width ease towards their targets, so a hovered entry sinks instead of jumping.
+  function gatherAnchors(dt, scroll, H) {
+    const data = new Float32Array(MAX_ANCHORS * 4), tilt = new Float32Array(MAX_ANCHORS * 4); let n = 0;
+    for (const el of view.querySelectorAll('[data-anchor]')) {
+      const base = +el.dataset.depth || 0.9, hotD = Math.max(base * 1.25, 2.4);
+      const cur = el._d ?? base;
+      el._d = cur + ((el === S.hot ? hotD : base) - cur) * (1 - Math.exp(-7 * dt));
+      const b = el.getBoundingClientRect(), cy = b.top + b.height / 2;
+      if (!b.width || cy < -260 || cy > H + 260 || n >= MAX_ANCHORS) continue;
+      const sigma = (+el.dataset.sigma || 24) * (1 + 0.7 * (el._d - base) / (hotD - base));
+      const x = b.left + b.width / 2, y = cy + scroll;
+      let gx = 0, gy = 0;                         // slope of the waves at the anchor
+      for (let m = 0; m < MODES; m++) {
+        const q = -modes[m * 4 + 2] * Math.sin(modes[m * 4] * x + modes[m * 4 + 1] * y + modes[m * 4 + 3]);
+        gx += q * modes[m * 4]; gy += q * modes[m * 4 + 1];
+      }
+      data.set([x, y, 1 / (2 * sigma * sigma), el._d], n * 4);
+      if (el._d > 0) tilt.set([gx, gy, 0, 0], n * 4);
+      n++;
+    }
+    return { data, tilt, n };
+  }
+  function gatherQuiet(H) {
+    const data = new Float32Array(MAX_QUIET * 4); let n = 0;
+    // On a narrow screen the headline spans the page, so it counts as a text block too.
+    for (const el of view.querySelectorAll(innerWidth < 700 ? '[data-quiet], [data-quiet-narrow]' : '[data-quiet]')) {
+      const b = el.getBoundingClientRect();
+      if (b.bottom < -40 || b.top > H + 40 || n >= MAX_QUIET) continue;
+      data.set([b.left, b.top, b.right, b.bottom], n * 4); n++;
+    }
+    return { data, n };
+  }
+  // Same f as the shader, for the readout in the bar.
+  function fieldAt(x, y) {
+    let f = 0;
+    for (let m = 0; m < MODES; m++) f += modes[m * 4 + 2] * Math.cos(modes[m * 4] * x + modes[m * 4 + 1] * y + modes[m * 4 + 3]);
+    for (let j = 0; j < anchors.n; j++) {
+      const dx = x - anchors.data[j * 4], dy = y - anchors.data[j * 4 + 1];
+      f -= (anchors.data[j * 4 + 3] + anchors.tilt[j * 4] * dx + anchors.tilt[j * 4 + 1] * dy) * Math.exp(-(dx * dx + dy * dy) * anchors.data[j * 4 + 2]);
+    }
+    return f;
+  }
+
+  function tick(dt, { simulate = true, present = true, gather = true } = {}) {
+    if (sizeCanvas(canvas) || !trail) rebuild();
+    const W = Math.max(1, canvas.clientWidth), H = Math.max(1, canvas.clientHeight), dpr = canvas.width / W;
+    if (S.seed !== seed) { seed = S.seed; modes = makeModes(seed); restart = true; clearTrails(); }
+    const sd = Math.round(scrollY * dpr), shift = sd - lastSd, scroll = sd / dpr;      // whole device pixels
+    lastSd = sd;
+    if (gather) { anchors = gatherAnchors(dt, scroll, H); quiet = gatherQuiet(H); }
+
+    const src = trail[cur], dst = trail[1 - cur];
+    gl.bindVertexArray(null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fbo);
+    gl.viewport(0, 0, dst.w, dst.h);
+    gl.disable(gl.BLEND);
+    gl.useProgram(fade.prog);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src.tex); gl.uniform1i(fade.u.uSrc, 0);
+    gl.uniform2i(fade.u.uShift, 0, -shift);
+    gl.uniform2f(fade.u.uFade, simulate ? Math.exp(-dt / 3.2) : 1, simulate ? Math.exp(-dt / 6) : 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    if (simulate) for (let s = 0; s < SUBSTEPS; s++) {
+      // Release one accent optimiser from the pointer when it has moved, or every so often while it rests.
+      let release = -1;
+      sinceRel++;
+      if (S.ptr) {
+        const px = S.ptr[0], py = S.ptr[1] + scroll;
+        if ((Math.hypot(px - lastRel[0], py - lastRel[1]) > 26 && sinceRel > 5) || sinceRel > 170) {
+          release = relIdx; relIdx = (relIdx + 1) % ACCENT; lastRel = [px, py]; sinceRel = 0;
+        }
+      }
+      gl.useProgram(upd.prog);
+      gl.uniform4fv(upd.u.uModes, modes); gl.uniform4fv(upd.u.uAnchor, anchors.data); gl.uniform4fv(upd.u.uTilt, anchors.tilt); gl.uniform1i(upd.u.uNA, anchors.n);
+      gl.uniform4f(upd.u.uView, -50, scroll - 50, W + 50, scroll + H + 50);
+      gl.uniform2f(upd.u.uPtr, S.ptr ? S.ptr[0] : 0, S.ptr ? S.ptr[1] + scroll : 0);
+      gl.uniform1f(upd.u.uEta, 12); gl.uniform1f(upd.u.uMu, 0.92); gl.uniform1f(upd.u.uNoise, 0.05); gl.uniform1f(upd.u.uMaxV, 2.2);
+      gl.uniform1f(upd.u.uRestart, restart ? 1 : 0); gl.uniform1ui(upd.u.uFrame, frameNo++);
+      gl.uniform1i(upd.u.uAccent, ACCENT); gl.uniform1i(upd.u.uRelease, release);
+      gl.uniform1i(upd.u.uCopies, COPIES); gl.uniform2i(upd.u.uLat, nx, ny); gl.uniform1f(upd.u.uSp, sp);
+      restart = false;
+      gl.bindVertexArray(updVAO[ps]);
+      gl.enable(gl.RASTERIZER_DISCARD);
+      gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, tf[1 - ps]);
+      gl.beginTransformFeedback(gl.POINTS);
+      gl.drawArrays(gl.POINTS, 0, n);
+      gl.endTransformFeedback();
+      gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null);
+      gl.disable(gl.RASTERIZER_DISCARD);
+
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+      gl.useProgram(line.prog);
+      gl.uniform2f(line.u.uRes, W, H); gl.uniform1f(line.u.uScroll, scroll);
+      gl.bindVertexArray(lineVAO[ps]);
+      const k = caps.f16 ? 1 : 0.25;              // an 8-bit target saturates early, so deposit less
+      gl.uniform1i(line.u.uAccentN, ACCENT);
+      gl.uniform1i(line.u.uMode, 0); gl.uniform4f(line.u.uColor, INK * k, 0, 0, 0); gl.uniform1f(line.u.uRound, 0); gl.uniform1f(line.u.uPoint, 1);
+      gl.drawArraysInstanced(gl.LINES, 0, 2, n);
+      gl.uniform1i(line.u.uMode, 2); gl.uniform4f(line.u.uColor, DOT * k, 0, 0, 0); gl.uniform1f(line.u.uRound, 1); gl.uniform1f(line.u.uPoint, Math.max(2, 1.5 * dpr));
+      gl.drawArraysInstanced(gl.POINTS, 0, 1, n);
+      gl.uniform1i(line.u.uMode, 1); gl.uniform4f(line.u.uColor, 0, 0.3, 0, 0); gl.uniform1f(line.u.uPoint, Math.max(2, 2.1 * dpr));
+      gl.drawArraysInstanced(gl.POINTS, 0, 2, ACCENT);
+      gl.disable(gl.BLEND);
+      gl.bindVertexArray(null);
+      ps = 1 - ps;
+    }
+
+    if (present) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.useProgram(show.prog);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, dst.tex); gl.uniform1i(show.u.uTrail, 0);
+      gl.uniform4fv(show.u.uModes, modes); gl.uniform4fv(show.u.uAnchor, anchors.data); gl.uniform4fv(show.u.uTilt, anchors.tilt); gl.uniform1i(show.u.uNA, anchors.n);
+      gl.uniform4fv(show.u.uQuiet, quiet.data); gl.uniform1i(show.u.uNQ, quiet.n);
+      gl.uniform2f(show.u.uCanvas, canvas.width, canvas.height);
+      gl.uniform1f(show.u.uDpr, dpr); gl.uniform1f(show.u.uScroll, scroll); gl.uniform1f(show.u.uLines, LINES);
+      gl.uniform1f(show.u.uDim, S.view === 'post' ? 0.05 : 0.26);
+      gl.uniform1f(show.u.uGain, caps.f16 ? 1 : 4);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    cur = 1 - cur;
+    window.__sim = { optimisers: n, spacing: sp, steps: frameNo - 1, anchors: anchors.n, quiet: quiet.n, float: caps.f16 };
+  }
+
+  // Advance n frames at once (console, tests, reduced motion).
+  const step = (n) => { for (let i = 0; i < n; i++) tick(1 / 60, { present: i === n - 1, gather: i === 0 }); };
+  window.__step = step;
+
+  const hud = document.getElementById('hudF');
+  const readout = () => { hud.textContent = S.ptr && modes ? fieldAt(S.ptr[0], S.ptr[1] + scrollY).toFixed(2).replace('-', '−') : '—'; };
+
+  if (reducedMotion() || new URLSearchParams(location.search).has('still')) {      // ?still: same mode, for testing
+    // No animation: run a fixed number of steps, then only redraw when the page moves.
+    let timer = 0;
+    const settle = () => requestAnimationFrame(() => { step(420); readout(); });
+    afterRoute = settle;
+    settle();
+    addEventListener('scroll', () => { tick(0, { simulate: false }); clearTimeout(timer); timer = setTimeout(() => step(260), 250); }, { passive: true });
+    addEventListener('resize', settle);
+    addEventListener('pointermove', readout);
+    return;
+  }
+  let last = performance.now();
+  const frame = (now) => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    tick(dt);
+    readout();
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+mountSwitcher('b-descent', 'light');
+try { start(); } catch (e) { glFallback(e, 'light'); }
+</script>
+</body>
+</html>

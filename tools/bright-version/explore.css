@@ -1,0 +1,97 @@
+/* Temporary: the typefaces, colours and layouts to compare (explore.js). What is picked moves into cells.css. */
+.explore { position: fixed; left: 16px; bottom: 16px; z-index: 50; display: grid; gap: 2px; padding: 5px; border-radius: 20px; background: color-mix(in srgb, var(--c-ground) 88%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c-white) 16%, transparent); }
+.explore button { padding: 7px 10px; border: 0; border-radius: 999px; background: none; color: color-mix(in srgb, var(--c-white) 78%, transparent); font: 500 12px/1 ui-monospace, Menlo, monospace; cursor: pointer; }
+.explore button[aria-pressed="true"] { background: var(--c-white); color: var(--c-ground); }
+
+/* Typefaces */
+[data-type="mona"] { --head: 'Mona Sans', sans-serif; --text: 'Mona Sans', sans-serif; --weight: 600; --width: 125%; --track: -.04em; --big: 1.08; --small: 1.04; }
+[data-type="host"] { --head: 'Host Grotesk', sans-serif; --text: 'Host Grotesk', sans-serif; --weight: 500; --track: -.045em; --big: 1.3; --small: 1.18; }
+[data-type="news"] { --head: 'Newsreader', serif; --reading: 'Newsreader', serif; --weight: 400; --track: -.03em; --big: 1.42; --small: 1.32; }
+[data-type="news"] .body { font-size: 20px; line-height: 1.55; }
+[data-type="news"] :is(.lede, .bio) { font-family: var(--reading); font-size: clamp(20px, 1.75vw, 26px); }
+
+/* Colours: one base and orange, for the pages and for the animation. --f-*: the density scale of the field, in the
+   order of PALETTE in field.js. On a light page the field is a material on a sheet: --f-paper and its colours. */
+[data-colour="orange"] {
+  --f-deep: #230f09; --f-petrol: #57200f; --f-teal: #a8431f; --f-rust: #96341a; --f-red: #c4461c; --f-orange: #eb5b26; --f-amber: #fb9a55; --f-cream: #fcd3a4; --f-white: #f2f2f2;
+}
+[data-colour="night"] {
+  --web: var(--c-void); --web-ink: var(--c-white); --tag: var(--c-void); --pick: var(--c-orange); --pick-ink: var(--c-ground); --void: color-mix(in srgb, var(--c-ground), var(--c-white) 11%); --void-ink: var(--c-white); --now: var(--c-orange);
+  --f-deep: #20201e; --f-petrol: #55554f; --f-teal: #98988f; --f-rust: #a09d96; --f-red: #c9683a; --f-orange: #eb5b26; --f-amber: #f97f3c; --f-cream: #ffc190; --f-white: #f2f2f2;
+}
+[data-colour="petrol"] {
+  --web: var(--c-petrol); --web-ink: var(--c-white); --tag: var(--c-petrol); --pick: var(--c-orange); --pick-ink: var(--c-ground); --void: color-mix(in srgb, var(--c-petrol), var(--c-white) 16%); --void-ink: var(--c-white); --now: var(--c-orange);
+  --f-deep: #07252f; --f-petrol: #0b4a64; --f-teal: #2f8ba6; --f-rust: #3f86a0; --f-red: #c4663c; --f-orange: #eb5b26; --f-amber: #f97f3c; --f-cream: #ffc190; --f-white: #f2f2f2;
+}
+[data-colour="paper"] {
+  color-scheme: light;
+  --web: color-mix(in srgb, var(--c-white), var(--c-ground) 11%); --tag: var(--c-white); --pick: var(--c-orange); --pick-ink: var(--c-ground); --void: var(--c-white); --now: var(--c-orange);
+--f-ground: #f2f2f2; --f-void: #f2f2f2; --f-deep: #dededa; --f-petrol: #94948f; --f-teal: #7a7a75; --f-rust: #8f857e; --f-red: #e58a63; --f-orange: #ee6a36; --f-amber: #eb5b26; --f-cream: #e04d18; --f-white: #c43a0c;
+  --f-paper: ink; --f-sheet: #f2f2f2; --f-ink: #191912; --f-pigment: #eb5b26; --f-dense: #b8330a; --f-grain: #7a1d05;
+}
+[data-colour="paper"][data-matter="dye"] { --f-paper: dye; --f-grain: #a02805; --g-void: #efe3da; --g-deep: #f2d6c5; --g-petrol: #f2b99b; --g-rust: #ef976c; --g-red: #ed7b49; --g-orange: #eb5b26; --g-amber: #d94b17; --g-cream: #c43a0c; --g-white: #a82c06; --web: var(--g-void); }
+[data-colour="paper"][data-matter="relief"] { --f-paper: relief; --g-void: #dddddb; --g-deep: #d2d2d0; --g-petrol: #bdbdbb; --g-rust: #cbb0a3; --g-red: #dd8a66; }
+:root:not([data-colour="paper"]) .explore :is([aria-label="matter"], [aria-label="effects"]) { display: none; }
+[data-colour="blue"] { --web: var(--c-void); --web-ink: var(--c-white); --tag: var(--c-void); --pick: var(--c-orange); --pick-ink: var(--c-ground); --void: color-mix(in srgb, var(--c-ground), var(--c-white) 11%); --void-ink: var(--c-white); --now: var(--c-orange); }
+
+/* The ground between the cells in the animation's colours (ground.js). The page around it is then as dark as the
+   ground of the animation, or as light. */
+[data-ground]:not([data-ground="flat"], [data-colour="paper"]) { --web: var(--c-void); --web-ink: var(--c-white); --tag: var(--c-void); --pick: var(--c-orange); --pick-ink: var(--c-ground); --now: var(--c-orange); }
+/* Petrol stays the colour of the page where the ground starts beside the text; running down the page it starts as dark as the animation ends */
+[data-colour="petrol"]:is([data-ground="dense"], [data-ground="halo"]):not(#_) { --web: var(--c-petrol); --tag: var(--c-petrol); --g-void: #033b52; --g-deep: #05415a; }
+[data-ground]:not([data-ground="flat"])[data-colour="orange"] { --void: color-mix(in srgb, var(--c-ground), var(--c-white) 11%); --void-ink: var(--c-white); }
+[data-colour="paper"] { --g-void: #dadad6; --g-deep: #cfcfcb; }
+@property --x { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --y { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --r { syntax: '<length>'; inherits: true; initial-value: 0px; }
+.web, .toc { isolation: isolate; }
+.ground { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+.ground.down { background: linear-gradient(var(--scale)); }
+.ground.halo { background: radial-gradient(circle var(--r) at var(--x) var(--y), var(--scale)); opacity: 0; transition: --x .2s, --y .2s, --r .2s, opacity .2s; mask-image: linear-gradient(transparent calc(var(--top) - 30px), #000 calc(var(--top) + 90px)); }
+.ground.halo.on { opacity: 1; }
+.toc .ground { mask-image: none; }
+@media (min-width: 881px) { [data-layout="index"] .web .ground { mask-image: linear-gradient(to right, transparent calc(var(--left) - 30px), #000 calc(var(--left) + 90px)); } }
+
+/* Layouts. Index: one left column on every page, for headings, the list of the work and the contents of a post */
+@media (min-width: 881px) {
+  [data-layout="index"] {
+    --side: clamp(280px, 27vw, 420px); --in: clamp(20px, 2.4vw, 44px);
+    .web { display: grid; grid-template-columns: calc(var(--side) - 10px) minmax(0, 1fr); padding: 0 clamp(10px, 1.4vw, 20px) 0 0; }
+    .lead { position: sticky; top: 60px; align-self: start; max-height: calc(100svh - 60px); padding: clamp(18px, 4vh, 44px) 24px 20px var(--pad); }
+    .web header { display: block; padding: 0; }
+    .chips { margin: clamp(14px, 3vh, 28px) 0 clamp(12px, 2.4vh, 24px) -12px; gap: 2px; }
+    .chips button { height: 32px; padding: 0 12px; font-size: 14px; }
+    .index { display: block; }
+    .index a { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: clamp(3px, .62vh, 7px) 10px; margin: 0 -10px; border-radius: 10px; }
+    .index b { font-size: calc(var(--small) * 13.5px); line-height: 1.2; letter-spacing: -.02em; }
+    .index i { font-style: normal; font-size: 12px; opacity: .75; }
+    .index a.on, .index a:focus-visible { background: var(--pick); color: var(--pick-ink); }
+    .index .off { opacity: .35; }
+    .web .cells { --area: 66000; --columns: 330; margin: 10px 0; }
+    .web .cell:not(.hot) .tag, .web .tag b, .web .tag i { display: none; }
+    .about { grid-template-columns: calc(var(--side) - var(--pad)) minmax(0, 1fr); gap: 60px var(--in); }
+    .time { grid-column: 2; }
+    .foot { padding-left: calc(var(--side) + var(--in)); }
+  }
+}
+/* Poster: the name and the headings as wide as the window, the pictures large and to the edge */
+[data-layout="poster"] {
+  --giant: calc(var(--big) * clamp(36px, 8.5vw, 170px));
+  h1 br { display: none; }
+  .land h1, .web h2, .about h2, .post h1 { font-size: var(--giant); line-height: .95; max-width: none; }
+  .land .name { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0 30px; }
+  .land h1 { grid-column: 1 / -1; white-space: nowrap; margin-left: -.04em; }
+  .legend { display: none; }
+  .web { padding: clamp(50px, 9vh, 100px) 0 0; }
+  .web header { padding: 0 var(--pad) clamp(26px, 5vh, 50px); }
+  .web .cells { --area: 190000; --columns: 480; }
+  .tag { padding: 11px 18px 12px; }
+  .tag b { font-size: calc(var(--small) * clamp(13px, 1.25vw, 20px)); }
+  .about { display: block; }
+  .about .col { margin: clamp(34px, 6vh, 64px) 0 clamp(50px, 9vh, 100px); }
+  .bio { font-size: calc((1 + var(--big)) / 2 * clamp(20px, 2.1vw, 32px)); max-width: 46ch; line-height: 1.35; }
+  .post > header { padding-left: var(--pad); }
+  .post h1 { font-size: calc(var(--giant) * .8); }
+  .foot .mail { font-size: calc(var(--big) * clamp(17px, 4.9vw, 92px)); }
+}
+@media (max-width: 880px) { [data-layout="poster"] .land .name { display: block; } [data-layout="poster"] .land h1 { white-space: normal; } }

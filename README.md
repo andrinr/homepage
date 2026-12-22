@@ -1,105 +1,40 @@
-*Looking for a shareable component template? Go here --> [sveltejs/component-template](https://github.com/sveltejs/component-template)*
+# Personal website
 
----
+Static site without a build step: HTML, CSS and ES modules, no libraries. The background is a dark matter simulation drawn with WebGL2.
 
-# svelte app
+The previous website (Svelte) is on the branch [`old-website`](https://github.com/andrinr/homepage/tree/old-website).
 
-This is a project template for [Svelte](https://svelte.dev) apps. It lives at https://github.com/sveltejs/template.
-
-To create a new project based on this template using [degit](https://github.com/Rich-Harris/degit):
+## Run
 
 ```bash
-npx degit sveltejs/template svelte-app
-cd svelte-app
+python3 -m http.server 5231
 ```
 
-*Note that you will need to have [Node.js](https://nodejs.org) installed.*
+The site is at <http://localhost:5231/variants/e-cosmos/>.
 
+## Files
 
-## Get started
+| Path | Contents |
+| --- | --- |
+| `shared/content.js` | All text: bio, work, timeline, links |
+| `posts/<slug>/post.js` | One module per article, with its figures beside it |
+| `variants/e-cosmos/` | The site: `app.js` (routes), `field.js` (renderer), `designs/` (pages and styles) |
+| `variants/e-cosmos/data/` | The simulation export the page loads, 7 bytes per particle |
+| `variants/a-lattice/` to `d-medium/` | Earlier design sketches |
+| `assets/work/` | Pictures on the work cards, cut by `tools/pictures/make.py` |
+| `tools/sim/` | Simulation with [JaxPM](https://github.com/DifferentiableUniverseInitiative/JaxPM) and export for the page |
+| `tools/posts/` | Figures and numbers of the article on the simulation |
+| `tools/bright-version/` | A light version of the design, not in use |
 
-Install the dependencies...
+Not in the repository: the CV (`cv.pdf`), the raw simulation output and the original pictures.
+
+## Simulation data
+
+`tools/sim` needs Python with `jaxpm`, `jax_cosmo`, `numpy` and `pillow`. This makes the export the page loads:
 
 ```bash
-cd svelte-app
-npm install
-```
-
-...then start [Rollup](https://rollupjs.org):
-
-```bash
-npm run dev
-```
-
-Navigate to [localhost:5000](http://localhost:5000). You should see your app running. Edit a component file in `src`, save it, and reload the page to see your changes.
-
-By default, the server will only respond to requests from localhost. To allow connections from other computers, edit the `sirv` commands in package.json to include the option `--host 0.0.0.0`.
-
-If you're using [Visual Studio Code](https://code.visualstudio.com/) we recommend installing the official extension [Svelte for VS Code](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode). If you are using other editors you may need to install a plugin in order to get syntax highlighting and intellisense.
-
-## Building and running in production mode
-
-To create an optimised version of the app:
-
-```bash
-npm run build
-```
-
-You can run the newly built app with `npm run start`. This uses [sirv](https://github.com/lukeed/sirv), which is included in your package.json's `dependencies` so that the app will work when you deploy to platforms like [Heroku](https://heroku.com).
-
-
-## Single-page app mode
-
-By default, sirv will only respond to requests that match files in `public`. This is to maximise compatibility with static fileservers, allowing you to deploy your app anywhere.
-
-If you're building a single-page app (SPA) with multiple routes, sirv needs to be able to respond to requests for *any* path. You can make it so by editing the `"start"` command in package.json:
-
-```js
-"start": "sirv public --single"
-```
-
-## Using TypeScript
-
-This template comes with a script to set up a TypeScript development environment, you can run it immediately after cloning the template with:
-
-```bash
-node scripts/setupTypeScript.js
-```
-
-Or remove the script via:
-
-```bash
-rm scripts/setupTypeScript.js
-```
-
-## Deploying to the web
-
-### With [Vercel](https://vercel.com)
-
-Install `vercel` if you haven't already:
-
-```bash
-npm install -g vercel
-```
-
-Then, from within your project folder:
-
-```bash
-cd public
-vercel deploy --name my-project
-```
-
-### With [surge](https://surge.sh/)
-
-Install `surge` if you haven't already:
-
-```bash
-npm install -g surge
-```
-
-Then, from within your project folder:
-
-```bash
-npm run build
-surge public my-project.surge.sh
+cd tools/sim
+python run.py --shape 256 128 128 --seed 5 --cut 2 --out out/v-cut2
+python export.py out/v-cut2 --name cut2-256
+python matter.py out/v-cut2 --name cut2-256      # adds modelled gas and galaxies
 ```

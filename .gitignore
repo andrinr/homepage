@@ -1,8 +1,17 @@
-/node_modules/
-/public/build/
-
 .DS_Store
-/.idea
-/.vscode
+__pycache__/
+.venv/
 
-*.zip
+# The CV and its source contain private contact details
+cv.pdf
+tools/cv/
+
+# Simulation output, and exports other than the one the page loads
+tools/sim/out/
+tools/sim/*.sbatch
+variants/e-cosmos/data/*
+!variants/e-cosmos/data/cut2-256.*
+
+# Original pictures (tools/pictures/make.py lists where each comes from) and screenshots for comparison
+tools/pictures/originals/
+tools/compare/

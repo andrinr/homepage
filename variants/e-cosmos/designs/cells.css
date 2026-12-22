@@ -1,0 +1,166 @@
+/* The cells are the cards. The web between them is petrol, and turns white where About starts, in a sweep through the
+   colours in between (--flow, a picture from flow.js). Articles are on white as well, and the same sweep the other way
+   round (--dusk) leads from there to the petrol of the work listed below them. */
+:root {
+  --web: color-mix(in srgb, var(--c-deep), var(--c-petrol) 60%); --web-ink: var(--c-white);              /* the web, and what is written on it */
+  --high: clamp(400px, 66vh, 720px); --sweep: 100% var(--high) no-repeat;       /* the height of a sweep, and its size as a background */
+  --fade: calc(var(--high) / 2.2);                                       /* the part of it that lies in the work, below the cells; the rest is in About */
+  --grain: var(--grain-web, none); --light-grain: var(--grain-white, none);              /* the grain of the blue and of the white, laid over them as an overlay; a sweep has its own.
+                                                                            It is counted from the edge between two sections, so it runs through into the bar */
+  --pick: var(--c-orange); --pick-ink: var(--c-ground);                  /* the filter that is on, the entry pointed at, the section being read */
+  --track: -.04em;                                                       /* of headings */
+  --side: clamp(280px, 27vw, 420px); --in: clamp(20px, 2.4vw, 44px);     /* the left column of every page, and the space from it to the text */
+}
+h1, h2, .tag b, .what b, .foot .mail, .bar, .index b { font-weight: 600; font-stretch: 125%; }
+.bar { font-size: 13.5px; }
+/* The bar shows the piece of the ground it covers: --top is where the sweep starts, --seam from where the grain is counted, both set while scrolling (app.js).
+   Here and below, a transparent border keeps the flat ground and its grain off the edges that have to fit: between two device pixels they would show as a line. */
+.bar.solid { --from: var(--web); --to: var(--c-white); --from-grain: var(--grain); --to-grain: var(--light-grain); --between: var(--flow, none); background: var(--from-grain) 0 var(--seam) / 256px padding-box, var(--from); background-blend-mode: overlay, normal; border-bottom: 1px solid transparent; color: var(--web-ink); transition: none; }
+.bar.solid[data-sweep="dusk"] { --from: var(--c-white); --to: var(--web); --from-grain: var(--light-grain); --to-grain: var(--grain); --between: var(--dusk, none); }
+.bar.solid[data-on="sweep"] { background: var(--between) 0 var(--top) / var(--sweep) border-box, var(--from-grain) 0 var(--seam) / 256px padding-box, linear-gradient(var(--from), var(--from)) padding-box; background-blend-mode: normal, overlay, normal; }
+.bar.solid[data-on="after"] { background: var(--to-grain) 0 var(--seam) / 256px padding-box, var(--to); }
+.bar.solid .dark { color: var(--pick-ink); }
+.bar.solid nav a { color: inherit; }
+.bar nav a[aria-current] { text-decoration: underline 2px; text-underline-offset: 7px; }
+.btn { font-size: 15px; }
+
+.land { height: calc(100svh + 2px); display: grid; align-content: end; padding: 0 var(--pad) clamp(40px, 7vh, 76px); }
+.land h1 { font-size: clamp(28px, 3.4vw, 60px); line-height: 1; letter-spacing: var(--track); }
+.land .lede { margin-top: 14px; font-size: clamp(16px, 1.3vw, 22px); line-height: 1.35; }
+
+.web { background: var(--flow, none) 0 calc(100% + var(--high) - var(--fade)) / var(--sweep), var(--grain) 0 100% / 256px, var(--web); background-blend-mode: normal, overlay, normal; color: var(--web-ink); padding: clamp(84px, 13vh, 140px) clamp(10px, 1.4vw, 20px) var(--fade); }
+.web header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 18px; padding: 0 clamp(8px, 1.8vw, 28px) clamp(22px, 4vh, 40px); }
+.web h2, .about h2, .foot h2, .next h2 { font-size: clamp(32.4px, 4.97vw, 77.8px); line-height: .9; letter-spacing: var(--track); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chips button { height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 15px; font-weight: 500; line-height: 1; cursor: pointer; }
+.chips button:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.chips button[aria-pressed="true"] { background: var(--pick); color: var(--pick-ink); }
+
+.index { display: none; list-style: none; margin: 0; padding: 0; }           /* the work as a list, where there is room beside the cells */
+.index a, .toc button { padding: clamp(3px, .62vh, 7px) 10px; margin: 0 -10px; border-radius: 10px; }
+.index b, .toc button { font-size: 14px; font-weight: 600; font-stretch: 125%; line-height: 1.2; letter-spacing: -.02em; }
+.cells { position: relative; --area: 100000; --columns: 400; }           /* px² of a cell of size 1, px of a column */
+.cell { position: absolute; inset: 0; overflow: hidden; background: var(--c-void); outline: none; }
+.cell img { position: absolute; object-fit: cover; }
+/* Outside the group picked: small, without a label, the picture in shades of petrol */
+.cell.off { background: var(--c-petrol); }
+.cell.off:not(.hot) img { filter: grayscale(1); mix-blend-mode: multiply; }
+.tag { position: absolute; inset: 0; background: var(--web); color: var(--web-ink); font-weight: 600; transition: background-color .25s, color .25s; }          /* its shape, and the place of every word in it: caption.js */
+.tag i, .more, .go { opacity: var(--shown, 0); }                       /* what only an open label has */
+.tag span span, .tag b span, .tag i span { position: absolute; left: 0; top: 0; white-space: pre; transform-origin: 0 0; }
+.tag b { font-size: clamp(12.5px, 1.06vw, 16.6px); line-height: 1.18; letter-spacing: -.03em; }
+.tag i { font: 600 12px/1.3 'Geist Mono', monospace; }
+.go svg { width: 12px; height: 12px; }          /* where the link leads: within the site or out of it */
+.more { font-size: 14.5px; line-height: 1.38; }
+.hot .tag { background: var(--pick); color: var(--pick-ink); }
+.cell:focus-visible .tag { text-decoration: underline; text-underline-offset: 4px; }
+
+/* An article. The title stands on the field; below it the sheet is white, with the contents in the left column and the
+   text in lines of at most about 80 characters. Pictures, plots, code and tables have exactly the width of the text. */
+.open { min-height: clamp(420px, 82svh, 900px); display: grid; align-content: end; padding: 120px var(--pad) clamp(36px, 7vh, 76px); }
+.open h1 { max-width: 13em; font-size: clamp(36.7px, 6.4vw, 112.3px); line-height: 1; letter-spacing: var(--track); text-wrap: balance; }
+.read { color-scheme: light; background: var(--light-grain) 0 0 / 256px, var(--ground); background-blend-mode: overlay, normal; color: var(--ink); padding: clamp(32px, 6vh, 64px) var(--pad) clamp(16px, 3vh, 36px); font-size: clamp(16px, 13.5px + .17vw, 19px); }
+.meta { display: flex; justify-content: space-between; gap: 20px; font-size: 12.5px; line-height: 1.3; }
+.toc { margin-top: clamp(16px, 3vh, 26px); }
+.toc ul { list-style: none; margin: 0; padding: 0; }
+.toc button { width: calc(100% + 20px); border: 0; background: none; color: var(--c-petrol); font-family: inherit; text-align: left; cursor: pointer; }
+.toc button[aria-current] { background: var(--pick); color: var(--pick-ink); }
+/* The parts of the section being read, held together by a line */
+.parts { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .3s ease, visibility .3s; }
+.parts > ul { overflow: hidden; margin-left: 1px; padding-left: 13px; border-left: 2px solid var(--c-petrol); }
+.parts button { width: 100%; margin: 0; padding: 4px 10px; border-radius: 8px; color: inherit; font-size: 13.5px; font-weight: 500; font-stretch: 100%; line-height: 1.25; letter-spacing: 0; }
+.toc li:has([aria-current]) > .parts { grid-template-rows: 1fr; visibility: visible; margin: 3px 0 9px; }
+@supports not selector(:has(a)) { .parts { grid-template-rows: 1fr; visibility: visible; } }
+.text { max-width: 41em; }
+.text .lede { margin: 0 0 1.3em; max-width: none; font-size: 1.3em; line-height: 1.28; font-weight: 500; letter-spacing: -.012em; }
+.body { font-size: inherit; line-height: 1.42; }
+.body p, .body ul, .body ol { margin-bottom: .75em; }
+.body li { margin: .15em 0; }
+.body p { max-width: none; }
+.body h2 { margin: 1.7em 0 .45em; font-size: 1.5em; font-weight: 600; line-height: 1.1; letter-spacing: var(--track); color: var(--c-petrol); }
+.body h3 { margin: 1.35em 0 .3em; font-size: 1.08em; font-weight: 600; font-stretch: 125%; line-height: 1.2; letter-spacing: -.02em; scroll-margin-top: 84px; }
+.body h2 + h3 { margin-top: .6em; }
+.body .eq { margin: .9em 0; padding: 0; font-size: 1.1em; color: var(--c-petrol); }
+.body pre { margin: 1.3em 0; padding: 20px 24px; border-radius: 20px; font-size: 13px; line-height: 1.45; background: var(--web); color: var(--web-ink); }
+.body figure, .body .wide { margin: 1.6em 0; }
+.body figcaption { margin-top: 9px; font-size: 13.5px; line-height: 1.35; }
+.body table { font-size: 14px; }
+.body th { font-size: 13px; }
+.body th, .body td { padding-block: 7px; }
+.body figure img { border-radius: 20px; }
+.body .quad { grid-template-columns: 1fr 1fr; }
+.body .quad figcaption { grid-column: 1 / -1; }
+.next { position: relative; margin-top: -2px; border-top: 30px solid transparent; display: grid; gap: 28px; padding: calc(var(--high) - 30px) var(--pad) clamp(60px, 12vh, 120px); background: var(--dusk, none) 0 0 / var(--sweep) border-box, var(--grain) 0 -30px / 256px padding-box, linear-gradient(var(--web), var(--web)) padding-box; background-blend-mode: normal, overlay, normal; color: var(--web-ink); }
+.next .btn { margin-top: 24px; }
+.next ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.next li a { display: block; padding: 8px 8px 14px; margin: -8px -8px -14px; border-radius: 26px; }
+.next .pic { display: block; aspect-ratio: 1.6; border-radius: 18px; overflow: hidden; background: var(--c-ground); }
+.next img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.next b { display: block; margin: 12px 6px 5px; font-size: clamp(15.5px, 1.25vw, 20px); font-weight: 600; font-stretch: 125%; letter-spacing: -.03em; line-height: 1.2; }
+.next i { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; margin: 0 6px; font-style: normal; font-size: 12px; }
+@media (min-width: 1200px) { .next ol { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; } }
+.next li a:hover, .next li a:focus-visible { background: var(--pick); color: var(--pick-ink); outline: none; }
+
+/* It covers the last 2 px of the section above: edges that only touch let the dark page through as a line at some zoom levels.
+   Nor does the colour below its sweep start at the edge, where it would show as well. The same in .next. */
+.about { position: relative; margin-top: -2px; color-scheme: light; --mute: var(--ink); border-top: 20px solid transparent; background: var(--flow, none) 0 calc(2px - var(--fade)) / var(--sweep) border-box, var(--light-grain) 0 -18px / 256px padding-box, linear-gradient(var(--c-white), var(--c-white)) padding-box; background-blend-mode: normal, overlay, normal; color: var(--ink); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(28px, 5vw, 80px) 0; padding: calc(var(--high) - var(--fade) - 20px) var(--pad) clamp(70px, 12vh, 130px); scroll-margin-top: calc(100px + var(--fade) - var(--high)); }
+.bio { font-size: clamp(18px, 1.5vw, 22px); line-height: 1.45; max-width: 48ch; margin-bottom: .9em; }
+ul.bio { margin-top: 0; padding-left: 1.1em; }
+.bio li { padding-left: .15em; }
+.bio li + li { margin-top: .3em; }
+.bio li::marker { color: var(--c-orange); }
+.bio a { text-decoration: underline 2px var(--c-orange); text-underline-offset: 4px; }
+.bio a:hover, .bio a:focus-visible { background: var(--pick); color: var(--pick-ink); outline: none; }
+.about .links { margin-top: 28px; }
+.about .btn.solid { background: var(--c-petrol); }
+.about .btn.solid:hover { background: var(--c-deep); }
+/* The timeline: a line at the start of every year, a bar from the start of an entry to its end (--a, --b) */
+.time { grid-column: 1 / -1; position: relative; padding: 38px 0 6px; }
+.years span { position: absolute; top: 0; bottom: 0; padding-left: 7px; border-left: 1px solid var(--line); font: 12px/1 'Geist Mono', monospace; color: var(--mute); }
+.time ol { position: relative; list-style: none; margin: 0; padding: 0; }
+.time a { position: relative; display: block; height: 46px; }
+.time i { position: absolute; left: var(--a); width: calc(var(--b) - var(--a)); top: 17px; height: 12px; border-radius: 999px; background: var(--c-petrol); }
+.now i { background: var(--c-orange); }
+.what { position: absolute; top: 50%; translate: 0 -50%; padding: 3px 14px; font-size: 15px; line-height: 1.3; }
+.before .what { right: calc(100% - var(--a)); text-align: right; }
+.after .what { left: var(--b); }
+.what b { margin-right: .5em; font-size: 14.6px; letter-spacing: -.03em; }
+.time a[href]:hover b { text-decoration: underline; text-underline-offset: 4px; }
+
+.foot { min-height: 100svh; display: grid; align-content: end; justify-items: start; gap: 18px; padding: 0 var(--pad) clamp(40px, 7vh, 76px); }
+.foot .mail { font-size: clamp(18.4px, 3.56vw, 56.2px); letter-spacing: var(--track); }
+
+/* With room for it: one left column on every page, for headings, the list of the work and the contents of a post. The
+   list stays in view beside the cells down to the last of them. */
+@media (min-width: 881px) {
+  .web { display: grid; grid-template-columns: calc(var(--side) - 10px) minmax(0, 1fr); padding-left: 0; }
+  .lead { position: sticky; top: calc(60px + clamp(18px, 4vh, 44px)); align-self: start; padding: 0 24px 0 var(--pad); }
+  .web header { display: block; padding: 0; }
+  .chips { margin: clamp(14px, 3vh, 28px) 0 clamp(12px, 2.4vh, 24px) -12px; gap: 2px; }
+  .chips button { height: 32px; padding: 0 12px; font-size: 14px; }
+  .index { display: block; }
+  .index a { padding-block: clamp(1px, (100vh - 680px) / 40, 7px); }          /* all 19 entries fit a window 700 px high */
+  .index a { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .index i { font-style: normal; font-size: 12px; opacity: .8; white-space: nowrap; }
+  .index a.on, .index a:focus-visible { background: var(--pick); color: var(--pick-ink); }
+  .index .off:not(:has(.on)) { opacity: .35; }
+  .web .cells { --area: 72000; --columns: 300; }
+  .about, .read, .next { display: grid; grid-template-columns: calc(var(--side) - var(--pad)) minmax(0, 1fr); gap: 60px var(--in); }
+  .read aside { position: sticky; top: calc(60px + clamp(18px, 4vh, 44px)); align-self: start; padding-right: 24px; }
+
+  .time { grid-column: 2; }
+  .foot { padding-left: calc(var(--side) + var(--in)); }
+}
+@media (max-width: 880px) { .meta { justify-content: start; } .toc { margin-bottom: 28px; } .toc > ul { display: flex; flex-wrap: wrap; gap: 2px 22px; } .parts { display: none; } .toc button { width: auto; padding-block: 7px; font-size: 15px; } }
+@media (max-width: 880px) {
+  /* No room beside the bars: the words stand above them, along the side they had more room on */
+  .about { display: block; }
+  .about .col { margin: 26px 0 54px; }
+  .time a { display: grid; height: auto; padding: 9px 0; }
+  .time i { position: static; margin-left: var(--a); margin-top: 7px; height: 10px; }
+  .what { position: static; translate: none; padding: 0; background: none; font-size: 14px; }
+  .what b { display: block; margin: 0; }
+  .before .what { margin-right: calc(100% - var(--b)); text-align: right; }
+  .after .what { margin-left: var(--a); }
+}
+@media (max-width: 560px) { .years span:nth-child(even) { font-size: 0; } }
