@@ -3,14 +3,15 @@
 //   node tools/pictures/share.mjs [address of the local server]
 //
 // Writes assets/share.jpg and posts/<slug>/share.jpg (1200 x 630) and, from assets/icons/favicon.svg, the other files in
-// assets/icons/. Needs Google Chrome, which it starts for itself, and the local server (tools/serve.mjs).
+// assets/icons/. With --icons it writes only those. Needs Google Chrome, which it starts for itself, and the local server (tools/serve.mjs).
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { posts } from '../../shared/content.js';
 
-const server = process.argv[2] ?? 'http://127.0.0.1:5231', from = (path) => new URL(`../../${path}`, import.meta.url);
+const args = process.argv.slice(2), only = args.includes('--icons');
+const server = args.find((a) => a.startsWith('http')) ?? 'http://127.0.0.1:5231', from = (path) => new URL(`../../${path}`, import.meta.url);
 const profile = mkdtempSync(join(tmpdir(), 'share-'));
 const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars', '--use-angle=metal', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const socket = new WebSocket(await new Promise((found) => { let log = ''; chrome.stderr.on('data', (part) => { log += part; const [address] = log.match(/ws:\/\/\S+/) ?? []; if (address) found(address); }); }));
@@ -26,7 +27,7 @@ const shoot = async (options) => Buffer.from((await send('Page.captureScreenshot
 // The field first loads all its particles and then averages a few seconds of frames
 const STYLE = '.bar { display: none } .land h1 { font-size: 76px } .land .lede { font-size: 31px } .land, .open { padding: 0 56px 52px !important; min-height: 630px !important }';
 await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 630, deviceScaleFactor: 1, mobile: false });
-for (const [page, file] of [['/', 'assets/share.jpg'], ...posts.map((p) => [`/posts/${p.slug}/`, `posts/${p.slug}/share.jpg`])]) {
+for (const [page, file] of only ? [] : [['/', 'assets/share.jpg'], ...posts.map((p) => [`/posts/${p.slug}/`, `posts/${p.slug}/share.jpg`])]) {
   await send('Page.navigate', { url: server + page });
   await pause(1500);
   await run(`document.head.append(Object.assign(document.createElement('style'), { textContent: ${JSON.stringify(STYLE)} }))`);
@@ -37,15 +38,17 @@ for (const [page, file] of [['/', 'assets/share.jpg'], ...posts.map((p) => [`/po
 }
 
 const svg = readFileSync(from('assets/icons/favicon.svg'), 'utf8');
+// The colours for dark tabs are visible on every ground, so all the pictures have them
+await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
 await send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
-async function icon(size, drawing = svg) {
+async function icon(size, ground = 'transparent', margin = 0) {
   await send('Emulation.setDeviceMetricsOverride', { width: size, height: size, deviceScaleFactor: 1, mobile: false });
-  await send('Page.navigate', { url: `data:text/html,${encodeURIComponent(`<style>body{margin:0}svg{display:block;width:${size}px;height:${size}px}</style>${drawing}`)}` });
+  await send('Page.navigate', { url: `data:text/html,${encodeURIComponent(`<style>body{margin:0;background:${ground}}svg{display:block;box-sizing:border-box;width:${size}px;height:${size}px;padding:${margin * size}px}</style>${svg}`)}` });
   await pause(200);
   return shoot({ format: 'png' });
 }
-const square = svg.replace(' rx="7"', '');                   // phones round the corners themselves
-for (const [size, name, drawing] of [[180, 'apple-touch-icon', square], [192, 'icon-192', square], [512, 'icon-512', square]]) writeFileSync(from(`assets/icons/${name}.png`), await icon(size, drawing));
+// Phones cut the corners off themselves and want no transparency: the cells on the black of the field
+for (const [size, name] of [[180, 'apple-touch-icon'], [192, 'icon-192'], [512, 'icon-512']]) writeFileSync(from(`assets/icons/${name}.png`), await icon(size, '#0d0d09', 0.19));
 // An .ico file is a list of sizes followed by their PNG files
 const sizes = [16, 32, 48], images = [];
 for (const size of sizes) images.push(await icon(size));
