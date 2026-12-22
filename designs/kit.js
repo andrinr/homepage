@@ -1,6 +1,6 @@
 // The content in the shape the pages use, and small pieces of markup.
-import { me, projects, posts, timeline } from '../../../shared/content.js';
-import { esc } from '../../../shared/site.js';
+import { me, projects, posts, timeline } from '../shared/content.js';
+import { esc } from '../shared/site.js';
 
 export { me, posts, timeline, esc };
 
@@ -13,7 +13,7 @@ export const external = (href) => href.startsWith('http');
 export const to = (href) => `href="${esc(href)}"${external(href) ? ' target="_blank" rel="noopener"' : ''}`;
 
 /** The address of a picture in assets/work/. */
-const picture = (file) => new URL(`../../../assets/work/${file}`, import.meta.url).href;
+const picture = (file) => new URL(`../assets/work/${file}`, import.meta.url).href;
 
 // Work is one list: projects and posts, newest first. `when` is the month in words.
 export const work = [

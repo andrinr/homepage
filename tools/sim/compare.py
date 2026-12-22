@@ -84,7 +84,7 @@ def spectrum(field, cell, edges):
 
 def camera_view(x, rho, box, cell, width=800, height=500, layers=20):
     """x: positions in cells, rho: density over the mean on the mesh. Returns a uint8 image.
-    Follows the page's deposit pass (variants/e-cosmos/field.js): flux ~ density^0.4 / depth^2, fade-in from
+    Follows the page's deposit pass (field.js): flux ~ density^0.4 / depth^2, fade-in from
     --near to --near-end, fade-out over the last 28% of the window, fog exp(-(depth - near) / fog), kernel
     radius 0.42 particle spacings at mean density, shrinking as density^(-1/3), between 0.04 and 0.55."""
     ramp = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))

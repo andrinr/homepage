@@ -10,7 +10,7 @@ The previous website (Svelte) is on the branch [`old-website`](https://github.co
 python3 -m http.server 5231
 ```
 
-The site is at <http://localhost:5231/variants/e-cosmos/>.
+The site is at <http://localhost:5231>.
 
 ## Files
 
@@ -18,13 +18,14 @@ The site is at <http://localhost:5231/variants/e-cosmos/>.
 | --- | --- |
 | `shared/content.js` | All text: bio, work, timeline, links |
 | `posts/<slug>/post.js` | One module per article, with its figures beside it |
-| `variants/e-cosmos/` | The site: `app.js` (routes), `field.js` (renderer), `designs/` (pages and styles) |
-| `variants/e-cosmos/data/` | The simulation export the page loads, 7 bytes per particle |
-| `variants/a-lattice/` to `d-medium/` | Earlier design sketches |
+| `index.html`, `app.js`, `base.css` | Entry page, routes, colours and base styles |
+| `designs/` | Pages, their styles and the cell layout |
+| `field.js` | The renderer of the simulation |
+| `data/` | The simulation export the page loads, 7 bytes per particle |
 | `assets/work/` | Pictures on the work cards, cut by `tools/pictures/make.py` |
 | `tools/sim/` | Simulation with [JaxPM](https://github.com/DifferentiableUniverseInitiative/JaxPM) and export for the page |
 | `tools/posts/` | Figures and numbers of the article on the simulation |
-| `tools/bright-version/` | A light version of the design, not in use |
+| `tools/bright-version/` | Source of a light version of the design, not in use and not runnable from there |
 
 Not in the repository: the CV (`cv.pdf`), the raw simulation output and the original pictures.
 

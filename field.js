@@ -16,7 +16,7 @@
 // elements in the box: { eye, base, heading, r, u, f, tanV, back }. eye is not wrapped into the box; base is the
 // page's place without the scroll travel; r, u, f are the axes of the view; tanV is the tangent of half the
 // vertical field of view.
-import { initGL, program, target, sizeCanvas, FULLSCREEN_VS } from '../../shared/gl.js';
+import { initGL, program, target, sizeCanvas, FULLSCREEN_VS } from './shared/gl.js';
 
 // Tunables. window.__F exposes them for live adjustment from the console.
 export const F = {

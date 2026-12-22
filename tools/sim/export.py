@@ -30,7 +30,7 @@ ap.add_argument("--name", default="web")
 ap.add_argument("--sigma", type=float, default=0.8, help="smoothing of the density estimate, in simulation cells")
 ap.add_argument("--ordered", action="store_true", help="keep lattice order (no shuffle)")
 ap.add_argument("--count", type=int, default=0, help="write only the first COUNT particles of the shuffled order: a uniform random sample of the lattice")
-ap.add_argument("--dest", type=pathlib.Path, default=pathlib.Path(__file__).parents[2] / "variants/e-cosmos/data")
+ap.add_argument("--dest", type=pathlib.Path, default=pathlib.Path(__file__).parents[2] / "data")
 args = ap.parse_args()
 
 LG_LO, LG_HI = -4.0, 12.0
@@ -84,7 +84,7 @@ q = q.reshape(nx * ny * nz, K * 3)                                  # interleave
 q = np.concatenate([q.view(np.uint8), code[:, None]], axis=1)       # ... then the density byte
 
 # Shuffle: a bijection on `bits`-bit integers built from odd multiplications and xor-shifts.
-# variants/e-cosmos/field.js runs the same steps in the vertex shader.
+# field.js runs the same steps in the vertex shader.
 N = nx * ny * nz
 perm = None
 if not args.ordered and N & (N - 1) == 0:

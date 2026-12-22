@@ -4,7 +4,7 @@
 // screen the first tap does that, and the second follows the link. Everything else is set plainly: a post is an article
 // on white with its contents beside it.
 import { me, timeline, work, GROUPS, groupsOf, icons, esc, to, external, button, cv, foot, landing, bodyOf, sectionsOf, metaOf, postAt } from './kit.js';
-import { reducedMotion } from '../../../shared/site.js';
+import { reducedMotion } from '../shared/site.js';
 import { diagram, relax, seeds, coreOf, around } from './tessellate.js';
 import { isLight, REACH } from './flow.js';
 import { caption, morph, CORNER } from './caption.js';

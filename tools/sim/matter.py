@@ -34,7 +34,7 @@ import numpy as np
 ap = argparse.ArgumentParser()
 ap.add_argument("run", type=pathlib.Path)
 ap.add_argument("--name", default="web")
-ap.add_argument("--dest", type=pathlib.Path, default=pathlib.Path(__file__).parents[2] / "variants/e-cosmos/data")
+ap.add_argument("--dest", type=pathlib.Path, default=pathlib.Path(__file__).parents[2] / "data")
 ap.add_argument("--rj", type=float, default=1.5, help="smoothing scale of the enthalpy, Mpc/h")
 ap.add_argument("--gamma", type=float, default=5 / 3, help="polytropic index of the gas")
 ap.add_argument("--halo-share", type=float, default=0.3, help="share of the gas left in the regions that hold the densest 49%% of the dark matter")

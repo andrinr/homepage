@@ -1,4 +1,4 @@
-// Variant E, Cosmos: the pages (designs/cells.js) over the dark matter field (field.js). This file holds what is
+// The pages (designs/cells.js) over the dark matter field (field.js). This file holds what is
 // between them: the state the field reads, the routes, the pointer and the bar.
 //
 // Hooks in the markup of the pages:
@@ -6,8 +6,8 @@
 //   [data-text]                     text to read: the pointer does not pull the matter while it is over it
 //   [data-nav="about"]              marked aria-current while that section is read
 //   [data-goto="x"], [data-sec="x"] a button that scrolls to a section, marked while the section is read
-import { onRoute, mountSwitcher, reducedMotion } from '../../shared/site.js';
-import { glFallback } from '../../shared/gl.js';
+import { onRoute, reducedMotion } from './shared/site.js';
+import { glFallback } from './shared/gl.js';
 import { startField } from './field.js';
 import { bar, posts } from './designs/kit.js';
 import * as pages from './designs/cells.js';
@@ -155,7 +155,6 @@ new ResizeObserver(onScroll).observe(view);                  // a filter changes
 // estimate from recent traffic and reported 3g on a local server.)
 const small = Math.max(innerWidth, innerHeight) < 900 || (navigator.deviceMemory ?? 8) <= 4;
 const cap = +params.get('n') || (navigator.connection?.saveData ? 2 ** 18 : small ? 2 ** 19 : Infinity);
-mountSwitcher('e-cosmos', 'dark');
 startField(document.getElementById('field'), S, {
   // cut2-256: the initial density smoothed over 2 Mpc/h, so the web has fewer and larger knots. ar-256: the same
   // seed unsmoothed, its phases steered towards the letters AR at the box centre. fit-256: unsmoothed, unsteered.

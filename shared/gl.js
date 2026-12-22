@@ -1,4 +1,4 @@
-// WebGL2 setup shared by every design variant.
+// WebGL2 setup.
 // WebGL2 runs on every current desktop and mobile browser, so the simulations use it instead of WebGPU:
 //   particle state  -> transform feedback (core WebGL2, exact float32)
 //   grid state      -> ping-pong between half-float render targets
