@@ -1,7 +1,9 @@
 // The page background: a periodic dark matter N-body box, drawn from a camera inside it.
 //
-//   startField(canvas, S, { about, bin, limit }) -> resolves once the first particles are on screen
+//   startField(canvas, S, { about, files, finest, limit }) -> resolves once there is something to draw
 //
+// about: the description of the simulation (JSON); files: its particles in three resolutions, { quarter, half, full }
+// (tools/sim/pack.py); finest: the last of them to load; limit: the most single particles to keep.
 // S is shared with the page and read every frame:
 //   S.place     { p: [x, y, z] as fractions of the box, yaw, pitch }   where this page looks from
 //   S.targetA() scale factor the page wants to show
@@ -85,7 +87,6 @@ export const F = {
   // the first, the box is uniform to within the sampling noise, and drawing its contrast would show that noise;
   // the even field is drawn at `dawn` times the brightness of the mean.
   epoch: { warm: [0.3, 0.92], contrast: 2.2, smooth: 2.6, reveal: [0.1, 0.46], dawn: 0.45 },
-  patience: 15,         // seconds after which the download stops and the page keeps what has arrived
   // Sheet. The particles started on a lattice, so where the matter between two lattice neighbours went is known
   // as well: it lies between them, on the dark matter sheet. Every frame draws a grid of tracers with `share`
   // of the particle count, each frame moved by a different fraction of a grid cell, with displacements
@@ -972,7 +973,7 @@ function depthCue(name) {
   Object.assign(F.depth, { shift, pale }); F.fog = fog;
 }
 
-export async function startField(canvas, S, { about, bin, gasFile, galaxyFile, limit = Infinity, still = false } = {}) {
+export async function startField(canvas, S, { about, files, finest = 'full', gasFile, galaxyFile, limit = Infinity, still = false } = {}) {
   window.__F = F;
   const { gl, caps } = initGL(canvas);
   const flags = new URLSearchParams(location.search);    // ?sheet=0, ?dof=0.6, ?glow=0: switch the experiments
@@ -1022,11 +1023,10 @@ export async function startField(canvas, S, { about, bin, gasFile, galaxyFile, l
 
   const get = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(`data: ${url} ${r.status}`); return r; };
   const meta = await (await get(about)).json();
-  const [nx, ny, nz] = meta.shape, N = nx * ny * nz, K = meta.keyframes, stride = meta.stride ?? K * 3, den8 = meta.density;
+  const [nx, ny, nz] = meta.shape, N = nx * ny * nz, K = meta.keyframes, stride = K * 3 + 1, den8 = meta.density;
   const cell = meta.spacing_mpc_h, spacing = Math.cbrt(cell[0] * cell[1] * cell[2]);
   const box = [nx * cell[0], ny * cell[1], nz * cell[2]];
   const histSum = den8 ? den8.hist.reduce((x, y) => x + y, 0) : 1;
-  const want = Math.min(meta.count ?? N, limit);          // the file may hold a prefix of the shuffled lattice
 
   // Adaptive particle count. tick: the display's frame interval, measured before anything is drawn.
   const q = { ms: 0, level: 1, wait: 3, next: 0, quiet: 0, tick: 1000 / 60, enough: false, win: [] };
@@ -1038,12 +1038,9 @@ export async function startField(canvas, S, { about, bin, gasFile, galaxyFile, l
     setTimeout(done, 900);                                // a background tab gets no frames
   });
 
-  // Particles arrive in shuffled order, so any prefix of the file is a uniform sample of the box.
-  // The buffer fills while the download runs and the drawn count follows it.
-  const buf = gl.createBuffer(), vao = gl.createVertexArray();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-  gl.bufferData(gl.ARRAY_BUFFER, want * stride, gl.STATIC_DRAW);
-  let loaded = 0, bracket = -1;
+  // Single particles in shuffled order: any first part of them is a uniform sample of the box.
+  const vao = gl.createVertexArray();
+  let buf = gl.createBuffer(), loaded = 0, bracket = -1;
   function point(i) {                                    // attributes 0 and 1 read keyframes i and i + 1
     if (i === bracket) return;
     bracket = i;
@@ -1053,7 +1050,7 @@ export async function startField(canvas, S, { about, bin, gasFile, galaxyFile, l
       gl.enableVertexAttribArray(loc);
       gl.vertexAttribPointer(loc, 3, gl.BYTE, true, stride, k * 3);
     });
-    if (den8) { gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.UNSIGNED_BYTE, true, stride, den8.offset); }
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.UNSIGNED_BYTE, true, stride, K * 3);
     gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 3, gl.BYTE, true, stride, (K - 1) * 3);
     gl.bindVertexArray(null);
   }
@@ -1091,69 +1088,72 @@ export async function startField(canvas, S, { about, bin, gasFile, galaxyFile, l
     gl.enableVertexAttribArray(3); gl.vertexAttribIPointer(3, 1, gl.UNSIGNED_INT, G.stride, 0);
     gl.bindVertexArray(null);
   }
-  // The sheet needs the whole lattice, a half-float target to average in, and a shuffle that covers it exactly.
-  const pm0 = meta.perm, sheet = { psi: null, rho: null, low: null, have: 0, full: 1, frame: 0, prev: null, cur: 0, back: null };
-  const sheetable = !still && caps.f16 && den8 && want === N && (!pm0 || 2 ** pm0.bits === N) && gl.getParameter(gl.MAX_3D_TEXTURE_SIZE) >= Math.max(nx, ny, nz);
-  async function buildSheet(bytes) {                     // file order -> lattice order, as 3D textures (z fastest)
-    q.quiet = Infinity;                                  // this is not a rendering cost
-    const psi = Array.from({ length: K }, () => new Int8Array(N * 3)), rho = new Uint8Array(N), view = new Int8Array(bytes.buffer, bytes.byteOffset, bytes.length);
-    const m = N - 1, b = pm0 ? pm0.bits : 0, s1 = (b >> 1) + 1, s2 = (b >> 1) - 1;
-    for (let i = 0; i < N; i++) {
-      if (!(i & 0x3ffff) && i) await new Promise((r) => setTimeout(r));       // in 16 parts, with frames between them
-      let h = i;
-      if (pm0) { h = Math.imul(i, pm0.mul[0]) & m; h ^= h >>> s1; h = Math.imul(h, pm0.mul[1]) & m; h ^= h >>> s2; h = Math.imul(h, pm0.mul[2]) & m; }
-      const o = i * stride, t = h * 3;
-      for (let k = 0; k < K; k++) { const d = psi[k], c = o + k * 3; d[t] = view[c]; d[t + 1] = view[c + 1]; d[t + 2] = view[c + 2]; }
-      rho[h] = bytes[o + den8.offset];
-    }
-    const tex = (internal, format, type, pixels, c = 1) => {
-      const t = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_3D, t);
+  // The sheet needs a half-float target to average in. It reads the displacements as 3D textures, z fastest, of any resolution.
+  const sheet = { psi: null, rho: null, low: null, have: 0, full: 1, frame: 0, prev: null, cur: 0, back: null };
+  const sheetable = !still && caps.f16;
+  const pause = (ms = 0) => new Promise((done) => setTimeout(done, ms));
+  /** A periodic 3D texture, uploaded in parts with frames between them. */
+  async function volume(internal, format, type, [w, h, d], pixels) {
+    const t = gl.createTexture(), layer = pixels.length / d, step = Math.max(1, Math.floor(2 ** 20 / layer));
+    gl.bindTexture(gl.TEXTURE_3D, t);
+    gl.texStorage3D(gl.TEXTURE_3D, 1, internal, w, h, d);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT], [gl.TEXTURE_WRAP_R, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_3D, k, v);
+    for (let z = 0; z < d; z += step) {
+      if (z) await pause();
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_3D, t);
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-      gl.texImage3D(gl.TEXTURE_3D, 0, internal, nz / c, ny / c, nx / c, 0, format, type, pixels);
+      gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, z, w, h, Math.min(step, d - z), format, type, pixels, z * layer);
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT], [gl.TEXTURE_WRAP_R, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_3D, k, v);
-      return t;
-    };
-    sheet.psi = psi.map((d) => tex(gl.RGB8_SNORM, gl.RGB, gl.BYTE, d));
-    sheet.rho = tex(gl.R8, gl.RED, gl.UNSIGNED_BYTE, rho);
-    const c = F.sheet.coarse;                            // the first keyframe averaged over c^3 sites
-    if (c > 1 && nx % c === 0 && ny % c === 0 && nz % c === 0) {
-      const cy = ny / c, cz = nz / c, sum = new Float32Array(N / c ** 3 * 3), first = psi[0];
-      for (let ix = 0, h = 0; ix < nx; ix++) for (let iy = 0; iy < ny; iy++) {
-        const row = (Math.floor(ix / c) * cy + Math.floor(iy / c)) * cz;
-        for (let iz = 0; iz < nz; iz++, h += 3) { const t = (row + Math.floor(iz / c)) * 3; sum[t] += first[h]; sum[t + 1] += first[h + 1]; sum[t + 2] += first[h + 2]; }
-      }
-      sheet.low = tex(gl.RGB8_SNORM, gl.RGB, gl.BYTE, Int8Array.from(sum, (v) => Math.round(v / c ** 3)), c);
+      gl.bindTexture(gl.TEXTURE_3D, null);
     }
-    gl.bindTexture(gl.TEXTURE_3D, null);
-    q.quiet = performance.now() + 700;
+    return t;
   }
-  const first = new Promise((resolve, reject) => {
-    (async () => {
-      const res = await get(bin), total = want * stride;
-      const keep = sheetable ? new Uint8Array(total) : null;
-      const put = (at, part) => { gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferSubData(gl.ARRAY_BUFFER, at, part); keep?.set(part, at); };
-      if (!res.body?.getReader) {
-        put(0, new Uint8Array(await res.arrayBuffer()).subarray(0, total));
-        loaded = want; resolve(); if (keep) await buildSheet(keep); return;
+  // The coarse file is on screen within a moment, and each finer one takes its place. particles.js unpacks them.
+  const DIVIDE = { quarter: 4, half: 2, full: 1 }, worker = new Worker(new URL('./particles.js', import.meta.url), { type: 'module' });
+  async function load(level, count) {
+    const file = await (await get(files[level])).arrayBuffer();
+    const { shape: [lx, ly, lz], psi, rho, low, points } = await new Promise((resolve, reject) => {
+      worker.onmessage = (e) => resolve(e.data);
+      worker.onerror = (e) => reject(new Error(`data: ${files[level]} ${e.message}`));
+      worker.postMessage({ file, shape: meta.shape, divide: DIVIDE[level], keyframes: K, perm: meta.perm, count, coarse: F.sheet.coarse }, [file]);
+    });
+    q.quiet = Infinity;                                  // uploads are not a rendering cost
+    if (sheetable) {
+      const old = [...sheet.psi ?? [], sheet.rho, sheet.low], next = { psi: [] }, c = F.sheet.coarse;
+      for (const d of psi) next.psi.push(await volume(gl.RGB8_SNORM, gl.RGB, gl.BYTE, [lz, ly, lx], d));
+      next.rho = await volume(gl.R8, gl.RED, gl.UNSIGNED_BYTE, [lz, ly, lx], rho);
+      next.low = await volume(gl.RGB8_SNORM, gl.RGB, gl.BYTE, [nz / c, ny / c, nx / c], low);
+      Object.assign(sheet, next);
+      old.forEach((t) => gl.deleteTexture(t));
+    }
+    if (count) {
+      const next = gl.createBuffer(), PART = 2 ** 21;
+      for (let at = 0; at < points.length; at += PART) {
+        if (at) await pause();
+        gl.bindBuffer(gl.ARRAY_BUFFER, next);
+        if (!at) gl.bufferData(gl.ARRAY_BUFFER, points.length, gl.STATIC_DRAW);
+        gl.bufferSubData(gl.ARRAY_BUFFER, at, points, at, Math.min(PART, points.length - at));
       }
-      const reader = res.body.getReader(), t0 = performance.now();
-      for (let got = 0; got < total;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        // Stop early when this device already draws as many as it can, or when the connection is slow.
-        if (q.enough || (performance.now() - t0 > F.patience * 1000 && loaded >= 2 ** 18)) { reader.cancel(); break; }
-        const part = got + value.length > total ? value.subarray(0, total - got) : value;
-        put(got, part);
-        got += part.length; loaded = Math.floor(got / stride);
-        if (loaded > 20000) resolve();
-        if (got >= total) reader.cancel();
-      }
-      resolve();
-      if (keep && loaded === N) await buildSheet(keep);
-    })().catch(reject);
-  });
+      gl.deleteBuffer(buf);
+      buf = next; loaded = count; bracket = -1;
+    }
+    q.quiet = performance.now() + 700;
+    shown = level;
+  }
+  let shown = null;
+  const SOME = 2 ** 19, onScreen = () => [...document.querySelectorAll('[data-field]')].some((el) => { const { top, bottom } = el.getBoundingClientRect(); return top < innerHeight && bottom > 0; });
+  // Without the sheet the picture is made of single particles, and the coarsest file has too little to say about them.
+  const plan = (sheetable ? ['quarter', 'half', 'full'] : ['half', 'full']).filter((level, i) => !i || DIVIDE[level] >= DIVIDE[finest]);
+  const first = load(plan[0], sheetable && plan.length > 1 ? 0 : Math.min(SOME, limit));
+  const rest = async () => {
+    for (const level of plan.slice(1)) {
+      // The full lattice is large. It waits until the page is done with everything else and shows the field.
+      if (level === 'full') while (document.readyState !== 'complete' || document.hidden || !onScreen()) await pause(400);
+      if (level === 'full' && q.enough) break;           // this device cannot draw more than it has
+      await load(level, Math.min(level === 'full' ? N : SOME, limit));
+    }
+    worker.terminate();
+  };
 
   // Keyframe weights for growth factor D: straight lines from the lattice to the first keyframe, then between keyframes.
   function weights(D) {
@@ -1451,7 +1451,7 @@ export async function startField(canvas, S, { about, bin, gasFile, galaxyFile, l
 
     // How many particles to draw: everything loaded, less when frames run long.
     const plain = Math.max(1, Math.floor(loaded * q.level));               // particles of the file
-    const tracers = sheetOn ? [nx, ny, nz].map((n) => Math.max(4, Math.round(n * Math.cbrt(F.sheet.share * q.level)))) : null;
+    const tracers = sheetOn ? [nx, ny, nz].map((n) => Math.max(4, Math.round(n * Math.cbrt(F.sheet.share * q.level * Math.min(1, 2 * limit / N))))) : null;
     const count = tracers ? tracers[0] * tracers[1] * tracers[2] : plain;
     const field = sheetOn ? acc[1 - sheet.cur] : den;                      // what the later passes read
     const fog = F.fog * (far - near0);
@@ -1701,7 +1701,7 @@ export async function startField(canvas, S, { about, bin, gasFile, galaxyFile, l
 
     // Pass 2b, the particles of the cores as points. A prefix of the file is a uniform sample, so a share is a prefix.
     const dots = F.dots.share > 0 ? Math.floor(plain * Math.min(1, F.dots.share)) : 0;
-    if (dots) {
+    if (dots && loaded) {
       const X = F.dots;
       aim(dotsProg, focal / (0.5 * TW), focal / (0.5 * TH));
       particles(dotsProg, 0);
@@ -1732,7 +1732,7 @@ export async function startField(canvas, S, { about, bin, gasFile, galaxyFile, l
       gl.bindVertexArray(null);
       gl.disable(gl.BLEND);
     }
-    window.__sim = { a: S.a, particles: loaded, drawn: count, dots, gas: ncount, galaxies: matter.count, of: N, frames: (window.__sim?.frames || 0) + 1, float: caps.f16, ms: q.ms, tick: q.tick, far, eye, sheet: sheetOn ? sheet.have : 0, full: sheet.full };
+    window.__sim = { a: S.a, level: shown, done: shown === plan.at(-1), particles: loaded, drawn: count, dots, gas: ncount, galaxies: matter.count, of: N, frames: (window.__sim?.frames || 0) + 1, float: caps.f16, ms: q.ms, tick: q.tick, far, eye, sheet: sheetOn ? sheet.have : 0, full: sheet.full };
   }
 
   // The share of long frames over the last ~90 decides: many lower the drawn particle count, none raise it
@@ -1746,7 +1746,7 @@ export async function startField(canvas, S, { about, bin, gasFile, galaxyFile, l
     const slow = q.win.filter((x) => x > 1.5 * q.tick).length / q.win.length;
     if (slow > 0.3 && q.level > 0.1) {
       q.level = Math.max(0.1, q.level * 0.85); q.win.length = 0;
-      q.enough = true;                                    // stop downloading more than can be drawn
+      q.enough = true;                                    // no need for the full lattice
       q.next = now + q.wait * 1000; q.wait = Math.min(60, q.wait * 1.6);
     } else if (slow < 0.04 && q.level < 1 && now > q.next) {
       q.level = Math.min(1, q.level * 1.12); q.win.length = 0; q.next = now + 1200;
@@ -1755,6 +1755,7 @@ export async function startField(canvas, S, { about, bin, gasFile, galaxyFile, l
 
   if (pull) await ready(gl, [pull.prog]);
   await first;
+  rest().catch((e) => console.warn(e));                   // the page keeps the coarser one
   q.quiet = Math.max(q.quiet, performance.now() + 1500);                     // shader compilation and the first uploads
   window.__step = (n = 60, dt = 1 / 60) => { for (let i = 0; i < n; i++) render(dt); };      // advance n frames at once (tests)
   // Tests: the fastest matter (Mpc/h per second) and the largest displacement (Mpc/h) in the layer of the pointer's mass.

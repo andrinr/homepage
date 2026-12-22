@@ -14,7 +14,7 @@ export const to = (href) => `href="${esc(href)}"${external(href) ? ' target="_bl
 
 /** A picture of the work, in the size it is shown in: a cell is at most about 420 px wide, on a phone as wide as the screen.
  *  `src` is a name in assets/work/, or the address of a post's picture, which is there in one size. */
-export const picture = (src, how = '') => (src.startsWith('/') ? `<img src="${src}"` : `<img src="/assets/work/${src}.avif" srcset="/assets/work/${src}-600.avif 600w, /assets/work/${src}.avif 1200w" sizes="(min-width: 881px) 420px, 100vw"`) + ` alt="" loading="lazy" decoding="async"${how}>`;
+export const picture = (src, how = '') => (src.startsWith('/') ? `<img src="${src}"` : `<img src="/assets/work/${src}.avif" srcset="/assets/work/${src}-600.avif 600w, /assets/work/${src}.avif 1200w" sizes="(min-width: 881px) 420px, 50vw"`) + ` alt="" loading="lazy" decoding="async"${how}>`;
 /** The address of a post. */
 export const addressOf = (p) => `/posts/${p.slug}/`;
 

@@ -46,7 +46,7 @@ const about = (p) => (p.hidden ? [meta('robots', 'noindex')] : [
 // Everything comes from the site itself. Styles in the markup carry the bars of the timeline, blobs the drawn grounds (designs/flow.js).
 const POLICY = "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'";
 // Without a script the cells are a plain grid with their titles below the pictures
-const PLAIN = `.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px}.cell{position:relative;inset:auto;border-radius:20px}.cell img{position:static;display:block;width:100%;aspect-ratio:1.6}.tag{position:static;display:block;padding:12px 16px 16px;background:var(--c-petrol)}.tag :is(span,b span,i span){position:static;white-space:normal}.tag i,.go,.space{display:none}.more{display:block;margin-top:6px;opacity:1;font-weight:400}.chips,[data-copy],[data-years]{display:none}.time{--start:var(--first)!important}.time .past a{height:auto!important;min-height:46px;visibility:visible!important;opacity:1!important}`;
+const PLAIN = `.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px}.cell{position:relative;inset:auto;border-radius:20px}.cells .cell img{position:static;display:block!important;width:100%;aspect-ratio:1.6}.tag{position:static;display:block;padding:12px 16px 16px;background:var(--c-petrol)}.tag :is(span,b span,i span){position:static;white-space:normal}.tag i,.go,.space{display:none}.more{display:block;margin-top:6px;opacity:1;font-weight:400}.chips,[data-copy],[data-years]{display:none}.time{--start:var(--first)!important}.time .past a{height:auto!important;min-height:46px;visibility:visible!important;opacity:1!important}`;
 
 /** styles, script: addresses; modules: those the script needs, for the browser to fetch at once; fonts: those of the first screen. */
 export const document = (p, { styles, script, modules, fonts }) => `<!doctype html>
@@ -58,7 +58,7 @@ export const document = (p, { styles, script, modules, fonts }) => `<!doctype ht
 <title>${esc(p.title)}</title>
 ${about(p).join('\n')}
 <meta name="author" content="${esc(me.name)}">
-<meta name="theme-color" content="#191912">
+<meta name="theme-color" content="#0d0d09">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -68,10 +68,12 @@ ${fonts.map((f) => `<link rel="preload" href="${f}" as="font" type="font/woff2" 
 <link rel="stylesheet" href="${styles}">
 <script type="module" src="${script}"></script>
 ${modules.map((m) => `<link rel="modulepreload" href="${m}">`).join('\n')}
+<link rel="preload" href="/data/cut2-256.json" as="fetch" crossorigin fetchpriority="low">
+<link rel="preload" href="/data/cut2-256-quarter.bin" as="fetch" crossorigin fetchpriority="low">
 <noscript><style>${PLAIN}</style></noscript>
 </head>
 <body>
-<canvas id="field" aria-hidden="true" data-about="/data/cut2-256.json" data-bin="/data/cut2-256.bin"></canvas>
+<canvas id="field" aria-hidden="true" data-about="/data/cut2-256.json" data-quarter="/data/cut2-256-quarter.bin" data-half="/data/cut2-256-half.bin" data-full="/data/cut2-256-full.bin"></canvas>
 ${bar}
 <main id="view" tabindex="-1">${p.body}
 </main>
@@ -100,6 +102,6 @@ ${posts.map((p) => `  <entry>
     <summary>${esc(p.summary)}</summary>
   </entry>`).join('\n')}
 </feed>\n`,
-  'site.webmanifest': JSON.stringify({ name: me.name, short_name: me.name, start_url: '/', display: 'browser', background_color: '#191912', theme_color: '#191912',
+  'site.webmanifest': JSON.stringify({ name: me.name, short_name: me.name, start_url: '/', display: 'browser', background_color: '#0d0d09', theme_color: '#0d0d09',
     icons: [192, 512].map((size) => ({ src: `/icon-${size}.png`, sizes: `${size}x${size}`, type: 'image/png' })) }),
 };

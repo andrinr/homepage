@@ -24,7 +24,8 @@ h1, h2, .tag b, .what b, .foot .mail, .bar, .index b { font-weight: 600; font-st
 .bar nav a[aria-current] { text-decoration: underline 2px; text-underline-offset: 7px; }
 .btn { font-size: 15px; }
 
-.land { height: calc(100svh + 2px); display: grid; align-content: end; padding: 0 var(--pad) clamp(40px, 7vh, 76px); }
+/* As high as the window without the browser's own bars, which leave when a phone scrolls; the name stands above them */
+.land { height: calc(100lvh + 2px); display: grid; align-content: end; padding: 0 var(--pad) calc(clamp(40px, 7vh, 76px) + 100lvh - 100svh); }
 .land h1 { font-size: clamp(28px, 3.4vw, 60px); line-height: 1; letter-spacing: var(--track); }
 .land .lede { margin-top: 14px; font-size: clamp(16px, 1.3vw, 22px); line-height: 1.35; }
 
@@ -39,6 +40,7 @@ h1, h2, .tag b, .what b, .foot .mail, .bar, .index b { font-weight: 600; font-st
 .index { display: none; list-style: none; margin: 0; padding: 0; }           /* the work as a list, where there is room beside the cells */
 .index a, .toc a { padding: clamp(3px, .62vh, 7px) 10px; margin: 0 -10px; border-radius: 10px; }
 .index b, .toc a { font-size: 14px; font-weight: 600; font-stretch: 125%; line-height: 1.2; letter-spacing: -.02em; }
+.cells:not([style]) img { display: none; }                            /* until the cells have their places no picture is near the window, so none loads */
 .cells { position: relative; --area: 100000; --columns: 400; }           /* px² of a cell of size 1, px of a column */
 .cell { position: absolute; inset: 0; overflow: hidden; background: var(--c-void); outline: none; }
 .cell img { position: absolute; object-fit: cover; }
@@ -138,7 +140,7 @@ ul.bio { margin-top: 0; padding-left: 1.1em; }
 .what b { font-size: 14.6px; letter-spacing: -.03em; }
 .time a[href]:hover b { text-decoration: underline; text-underline-offset: 4px; }
 
-.foot { min-height: 100svh; display: grid; align-content: end; justify-items: start; gap: 18px; padding: 0 var(--pad) clamp(40px, 7vh, 76px); }
+.foot { min-height: 100lvh; display: grid; align-content: end; justify-items: start; gap: 18px; padding: 0 var(--pad) clamp(40px, 7vh, 76px); }
 .foot .mail { display: flex; flex-wrap: wrap; align-items: center; gap: 12px clamp(14px, 1.6vw, 26px); font-size: clamp(18.4px, 3.56vw, 56.2px); letter-spacing: var(--track); }
 .mail a { user-select: text; -webkit-user-select: text; }               /* selected by dragging, like any text */
 .mail .btn { min-width: 105px; letter-spacing: 0; font-weight: 500; font-stretch: 100%; }

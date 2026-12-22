@@ -117,8 +117,8 @@ view.addEventListener('click', (e) => e.target.closest('[data-years]')?.parentEl
 // inside a [data-field] element that is not a link, a button or text to read.
 const HOVER = 0.4;
 let holding = false, heldAt = 0, release = 0;
-const at = (e) => [e.clientX / innerWidth, e.clientY / innerHeight];
-const free = (e) => e.pointerType === 'mouse' && !e.target.closest?.('a, button, [data-text]') && !!e.target.closest?.('[data-field]');
+const at = (e) => [e.clientX / innerWidth, e.clientY / document.getElementById('field').clientHeight];
+const onField = (e) => !e.target.closest?.('a, button, [data-text]') && !!e.target.closest?.('[data-field]'), free = (e) => e.pointerType === 'mouse' && onField(e);
 const letGo = (ms) => { clearTimeout(release); release = setTimeout(() => { S.pull = null; }, ms); };
 addEventListener('pointerdown', (e) => {
   if (e.button !== 0 || !free(e)) return;
@@ -138,6 +138,12 @@ for (const type of ['pointerup', 'pointercancel', 'blur']) {
     letGo(Math.max(0, 330 - (performance.now() - heldAt)));  // a short click still pulls for a third of a second
   });
 }
+
+// A finger pulls as long as it is down, also while it scrolls the page: touch events go on then, pointer events do not.
+let touched = 0;
+addEventListener('touchstart', (e) => { if (onField(e)) { clearTimeout(release); touched = performance.now(); S.pull = [...at(e.touches[0]), 1]; } }, { passive: true });
+addEventListener('touchmove', (e) => { if (touched) S.pull = [...at(e.touches[0]), 1]; }, { passive: true });
+for (const type of ['touchend', 'touchcancel']) addEventListener(type, () => { if (touched) letGo(Math.max(0, 330 - (performance.now() - touched))); touched = 0; });
 
 // ───────────────────────── Scroll ─────────────────────────
 // The bar is solid where it does not stand on the field, and marks the section being read. So do the contents of an article.
@@ -165,21 +171,19 @@ addEventListener('scroll', onScroll, { passive: true });
 new ResizeObserver(onScroll).observe(view);                  // a filter changes the height of the work
 
 // ───────────────────────── Field ─────────────────────────
-// Written by tools/sim/export.py. ?n=<count> caps the particle count; ?data=<name> loads another export from data/, on the
-// local server only.
-// The file is a shuffled sample, so a device takes as long a prefix as it can draw at its display's frame rate:
-// field.js stops the download when frames run long, or after a fixed time on a slow connection. Phones and
-// data-saver mode get a fixed, smaller share. (navigator.connection.effectiveType is not used: it is an
-// estimate from recent traffic and reported 3g on a local server.)
+// Written by tools/sim/export.py. ?n=<count> caps the single particles, ?finest=quarter, half or full
+// the resolution; ?data=<name> loads another export from data/, on
+// the local server only. Phones stop at half the resolution and with the data saver on it is a quarter.
 const params = new URLSearchParams(location.search), canvas = document.getElementById('field'), other = params.get('data');
-const small = Math.max(innerWidth, innerHeight) < 900 || (navigator.deviceMemory ?? 8) <= 4;
-const cap = +params.get('n') || (navigator.connection?.saveData ? 2 ** 18 : small ? 2 ** 19 : Infinity);
+const small = Math.max(innerWidth, innerHeight) < 1000 || (navigator.deviceMemory ?? 8) <= 4;
 // The field starts after the page has been painted once: until then the text comes first.
 new Promise((painted) => requestAnimationFrame(() => setTimeout(painted))).then(() => startField(canvas, S, {
   // cut2-256: the initial density smoothed over 2 Mpc/h, so the web has fewer and larger knots. ar-256: the same
   // seed unsmoothed, its phases steered towards the letters AR at the box centre. fit-256: unsmoothed, unsteered.
-  about: other ? `/data/${other}.json` : canvas.dataset.about, bin: other ? `/data/${other}.bin` : canvas.dataset.bin,
-  limit: cap,
+  about: other ? `/data/${other}.json` : canvas.dataset.about,
+  files: Object.fromEntries(['quarter', 'half', 'full'].map((level) => [level, other ? `/data/${other}-${level}.bin` : canvas.dataset[level]])),
+  finest: params.get('finest') ?? (navigator.connection?.saveData ? 'quarter' : small ? 'half' : 'full'),
+  limit: +params.get('n') || (small ? 2 ** 19 : Infinity),
   still: reducedMotion(),
 })).then(() => {
   const grown = setInterval(() => { if (!opening || S.a > 0.995) { settle(); clearInterval(grown); } }, 250);

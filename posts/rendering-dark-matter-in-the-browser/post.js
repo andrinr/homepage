@@ -128,10 +128,23 @@ dp/da = −(3/2) Ωₘ ∇φ / (a² E)
 <li>3 bytes for the displacement in each of the two states, as 8-bit integers scaled by the largest displacement of that state.</li>
 <li>1 byte for the logarithm of the density around the particle at <i>a</i> = 1.</li>
 </ul>
-<p>This makes a file of 29 MB, a quarter of its size with 32-bit floats. Compression with gzip would save only another 10%. The rounding moves a particle by 0.10 Mpc/h (rms) at <i>a</i> = 1, a tenth of a mesh cell. This is less than the error of the straight lines.</p>
+<p>Together this is 29 MB, a quarter of the size with 32-bit floats. The rounding moves a particle by 0.10 Mpc/h (rms) at <i>a</i> = 1, a tenth of a mesh cell. This is less than the error of the straight lines.</p>
+<p>Compression makes the file smaller again. Particles that started next to each other have moved almost alike. The file therefore stores the differences between neighbours on the starting lattice, taken along each of the three axes in turn. Most of them are close to zero, and gzip reduces the file to 8.1 MB. Without the differences it would be 14 MB. The browser adds the differences up again in a background thread.</p>
 
 <h3>Loading</h3>
-<p>The particles are stored in a shuffled order, so that any first part of the file is an even sample of the whole box. The starting position of a particle is not in the file. It follows from the index of the particle through a hash, which the vertex shader computes:</p>
+<p>There are also two coarser versions of the lattice. A site of these holds the mean of the 8 or 64 particles around it. The page loads one version after the other and replaces what it shows each time. The largest file waits until the rest of the page has loaded. With the data saver on, only the first one is loaded.</p>
+<div class="wide">
+<table>
+  <thead><tr><th>Lattice</th><th>File</th><th>Loaded on</th></tr></thead>
+  <tbody>
+    <tr><td>64 × 32 × 32</td><td>0.26 MB</td><td>all devices</td></tr>
+    <tr><td>128 × 64 × 64</td><td>1.4 MB</td><td>all devices</td></tr>
+    <tr><td>256 × 128 × 128</td><td>8.1 MB</td><td>larger screens</td></tr>
+  </tbody>
+</table>
+</div>
+<p>The displacements of the tracers are interpolated between the sites, so the coarse lattices already give a smooth picture. Each finer one adds small knots and thin filaments. With the second one, half of all particles are less than 0.21 Mpc/h from their place in the full run at <i>a</i> = 1, and 99% are less than 1.1 Mpc/h from it.</p>
+<p>The sharp points in the knots are single particles of the run. They are drawn in a shuffled order, so that any first part of them is an even sample of the whole box and a slow device can draw fewer. The starting position of a particle follows from its index through a hash, which the vertex shader computes:</p>
 <pre><code>uint site(uint i) {            // 22 bits: 2^22 particles
   uint m = (1u << 22) - 1u;
   uint h = (i * 0x9E3779B1u) & m;
@@ -140,13 +153,8 @@ dp/da = −(3/2) Ωₘ ∇φ / (a² E)
   h ^= h >> 10;
   return (h * 0xC2B2AE35u) & m;
 }</code></pre>
-<p>Each step of the hash can be undone, so every lattice site occurs exactly once. The shuffled order lets every device stop where it needs to:</p>
-<ul>
-<li>The page starts to draw after 20,000 particles, or 140 KB, and fills in while the rest arrives.</li>
-<li>The download stops when the device cannot draw more particles. On a slow connection it stops after 15 seconds, once 262,144 particles are there.</li>
-<li>Phones and devices with little memory load only the first 524,288 particles, or 3.7 MB. With the data saver on it is half of that.</li>
-</ul>
-<p>The interpolation needs the complete lattice. With a part of the file the page draws one disc per particle, with the same depth slices, colours and glow.</p>
+<p>Each step of the hash can be undone, so every lattice site occurs exactly once.</p>
+<p>The average over frames needs textures with half-float values as a target. Devices without them draw one disc per particle, with the same depth slices, colours and glow.</p>
 
 <h3>Work on the GPU</h3>
 <p>WebGL2 runs on nearly all current devices, but it has no compute shaders. The page does the same work with vertex and fragment shaders:</p>
@@ -174,7 +182,7 @@ dp/da = −(3/2) Ωₘ ∇φ / (a² E)
 <p>The field is only drawn while it is on screen. While you read this text, no frames are drawn. If the system asks for reduced motion, the box stays at <i>a</i> = 1 and the camera stands still.</p>
 
 <h2>Pointer</h2>
-<p>The mouse pointer carries a mass that sits inside the box, on the line of sight. At a distance <i>r</i> from it, matter is accelerated towards it by</p>
+<p>The mouse pointer, or a finger on a touch screen, carries a mass that sits inside the box, on the line of sight. At a distance <i>r</i> from it, matter is accelerated towards it by</p>
 <p class="eq">g = G M r / (r² + ε²)^(3/2)</p>
 <p>The softening length <i>ε</i> of 5 Mpc/h keeps the pull finite close to the mass. The pull fades out at distances around 30 Mpc/h. Part of it acts sideways, so that the matter spirals in. Friction then brings the matter to rest, and it stays there after the pointer has moved on. While it moves it is drawn in warmer colours.</p>
 <p>This is not a full gravity calculation, because the moved matter does not attract other matter. The page only adds a second displacement to that of the run, stored on a grid of 128 × 64 × 64 cells.</p>

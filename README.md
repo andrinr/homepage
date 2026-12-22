@@ -22,9 +22,9 @@ This builds the site, again after every change, and serves it at <http://127.0.0
 | `posts/<slug>/post.js` | One module per article, with its figures beside it |
 | `pages/` | Templates of the pages, their metadata, sitemap and feed; run at build time only |
 | `app.js`, `designs/`, `shared/` | Scripts in the browser: page changes, cell layout, coloured grounds, plots |
-| `field.js` | The renderer of the simulation |
+| `field.js`, `particles.js` | The renderer of the simulation, and the worker that unpacks its data |
 | `base.css`, `designs/cells.css`, `fonts.css` | Styles |
-| `data/` | The simulation export the page loads, 7 bytes per particle |
+| `data/` | The simulation export the page loads, in three resolutions (0.26, 1.4 and 8.1 MB) |
 | `assets/` | Fonts, icons and the pictures on the work cards |
 | `tools/build.mjs`, `serve.mjs`, `check.mjs` | Build, local server, checks |
 | `tools/pictures/` | `make.py` cuts the pictures on the cards, `share.mjs` takes the pictures for link previews and makes the icons |

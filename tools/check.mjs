@@ -27,7 +27,7 @@ function lead(where, address, page) {
 const titles = new Set(), descriptions = new Set();
 for (const { path, hidden } of pages) {
   const html = read(fileOf(path)), one = (pattern) => plain(html.match(pattern)?.[1] ?? ''), meta = (name) => one(new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`));
-  for (const name of ['href', 'src', 'data-about', 'data-bin']) attributes(html, name).forEach((a) => lead(path, a, path));
+  for (const name of ['href', 'src', 'data-about', 'data-quarter', 'data-half', 'data-full']) attributes(html, name).forEach((a) => lead(path, a, path));
   attributes(html, 'srcset').forEach((set) => set.split(',').forEach((part) => lead(path, part.trim().split(' ')[0], path)));
   for (const [, tag, address] of html.matchAll(/<(img|script|link rel="(?:stylesheet|preload|modulepreload|icon)"|iframe|source)[^>]*?\s(?:src|href)="(https?:[^"]*)"/g)) fault(path, `${tag} from another site: ${address}`);
   const headings = html.match(/<h1[\s>]/g)?.length ?? 0, ids = attributes(html, 'id'), title = one(/<title>([^<]*)</);

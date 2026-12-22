@@ -32,14 +32,17 @@
   }
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; background: var(--ground); color: var(--ink); font-family: 'Mona Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+/* The background is what the empty regions of the field are drawn in. Safari on phones colours its bars with it. */
+html { scroll-behavior: smooth; background: var(--c-void); color: var(--ink); font-family: 'Mona Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 body { margin: 0; }
 a { color: inherit; text-decoration: none; }
 h1, h2, h3, p { margin: 0; }
 .mono { font-family: 'Geist Mono', ui-monospace, monospace; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* for screen readers only */
 
-#field { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+#field { position: fixed; inset: 0; width: 100vw; height: 100lvh; z-index: 0; pointer-events: none; }
+[data-field] { -webkit-user-select: none; user-select: none; }              /* a finger held on the field pulls and selects nothing */
+[data-field] a { -webkit-user-select: text; user-select: text; }
 main { position: relative; z-index: 1; outline: none; }
 
 /* Top bar */

@@ -10,7 +10,8 @@ tools/cv/
 tools/sim/out/
 tools/sim/*.sbatch
 data/*
-!data/cut2-256.*
+!data/cut2-256.json
+!data/cut2-256-*.bin
 
 # Original pictures (tools/pictures/make.py lists where each comes from) and screenshots for comparison
 tools/pictures/originals/

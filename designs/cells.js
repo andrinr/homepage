@@ -227,7 +227,7 @@ export function mount(view) {
 /** Whether the bar needs a ground: not where it stands on the field, at the start of a page and over the contact. */
 export const solid = () => {
   const edge = (selector, side) => document.querySelector(selector)?.getBoundingClientRect()[side], title = edge('.open', 'bottom');
-  return title == null ? scrollY > innerHeight - 64 && edge('#contact', 'top') > 30 : title < 62;
+  return title == null ? edge('.land', 'bottom') < 66 && edge('#contact', 'top') > 30 : title < 62;
 };
 /** The sweep of the view in the window, for the piece of it the bar shows: { name, top, seam, on, dark }: the sweep and
  *  where it starts, px; from where the grain is counted; what the bar lies on, the ground 'before' the sweep, the 'sweep'

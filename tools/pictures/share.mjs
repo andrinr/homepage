@@ -30,7 +30,7 @@ for (const [page, file] of [['/', 'assets/share.jpg'], ...posts.map((p) => [`/po
   await send('Page.navigate', { url: server + page });
   await pause(1500);
   await run(`document.head.append(Object.assign(document.createElement('style'), { textContent: ${JSON.stringify(STYLE)} }))`);
-  for (let i = 0; i < 60 && !(await run('window.__sim?.particles === window.__sim?.of && !!window.__sim')); i++) await pause(250);
+  for (let i = 0; i < 80 && !(await run('!!window.__sim?.done')); i++) await pause(250);
   await pause(6000);
   writeFileSync(from(file), await shoot({ format: 'jpeg', quality: 86 }));
   console.log(file);
