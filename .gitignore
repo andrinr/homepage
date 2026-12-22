@@ -15,3 +15,6 @@ data/*
 # Original pictures (tools/pictures/make.py lists where each comes from) and screenshots for comparison
 tools/pictures/originals/
 tools/compare/
+
+# Written by tools/build.mjs
+dist/

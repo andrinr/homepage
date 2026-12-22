@@ -2,7 +2,8 @@
 # requires-python = ">=3.11"
 # dependencies = ["pillow"]
 # ///
-"""The pictures on the Work cards: assets/work/<slug>.jpg, 16:10, cut from the files in originals/<slug>/.
+"""The pictures on the Work cards: assets/work/<slug>.avif, 16:10, and a smaller one,
+<slug>-600.avif, cut from the files in originals/<slug>/.
 
     uv run tools/pictures/make.py [slug ...]        every picture if no slug is given
 
@@ -38,7 +39,8 @@ from PIL import Image, ImageChops, ImageFilter
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parents[1] / 'assets' / 'work'
-SIZE = (1600, 1000)          # the largest picture written; smaller sources keep their own size
+SIZE = (1600, 1000)          # what a picture put together here is drawn at
+WIDTHS = [(1200, '{}.avif'), (600, '{}-600.avif')]          # the files written; smaller sources keep their own size
 WHITE = (255, 255, 255)
 
 
@@ -194,7 +196,7 @@ if __name__ == '__main__':
     for slug in sys.argv[1:] or PICTURES:
         im = PICTURES[slug]()
         assert abs(im.width / im.height - 1.6) < 0.01, (slug, im.size)
-        if im.width > SIZE[0]:
-            im = im.resize(SIZE, Image.LANCZOS)
-        im.save(OUT / f'{slug}.jpg', quality=88, optimize=True, progressive=True)
-        print(f'{slug:20} {im.width} x {im.height}  {(OUT / f"{slug}.jpg").stat().st_size // 1024} KB')
+        for width, name in WIDTHS:
+            small = im if im.width <= width else im.resize((width, round(width / 1.6)), Image.LANCZOS)
+            small.save(OUT / name.format(slug), quality=62, speed=2)
+            print(f'{name.format(slug):28} {small.width} x {small.height}  {(OUT / name.format(slug)).stat().st_size // 1024} KB')

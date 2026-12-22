@@ -1,15 +1,21 @@
 // All text of the site.
-import backgroundSimulation from '../posts/background-simulation/post.js';
+import darkMatter from '../posts/rendering-dark-matter-in-the-browser/post.js';
 
 // Projects, bio and timeline come from github.com/andrinr, the YouTube channel, the old homepage and the CV
 // (tools/cv/cv.tex); where they disagree the CV counts.
 // Posts live in posts/<slug>/post.js.
-// `image` names a picture of the project in assets/work/, 16:10. tools/pictures/make.py cuts them from the
-// original files and lists where each comes from. Entries without one show as text.
+// `image` names a picture of the project in assets/work/, 16:10, there in two sizes. tools/pictures/make.py cuts them
+// from the original files and lists where each comes from. Entries without one show as text.
+// `also` names more groups of the filter than the one an entry is in by its kind (GROUPS in pages/kit.js).
 
 export const me = {
   name: 'Andrin Rehmann',
   tagline: 'Machine learning, simulations and graphics.',
+  // For search engines and link previews
+  description: 'Research engineer in Zürich, working on pretraining for language and time series models. Projects, papers and articles on simulations, graphics and autodiff.',
+  job: { title: 'Research engineer', at: 'Tufa Labs', href: 'https://github.com/tufalabs' },
+  studied: { at: 'University of Zürich', href: 'https://www.uzh.ch/' },
+  topics: ['Machine learning', 'Large language models', 'Time series foundation models', 'Simulation', 'Computer graphics', 'Automatic differentiation', 'GPU programming'],
   bio: [                                                        // HTML
     'I currently work on large-scale pretraining for LLMs and time series foundation models at Tufa Labs in Zürich. I am particularly interested in synthetic datasets, adaptive context management and narrow reasoning models. I am also part of the team that maintains and automates a cluster of around 400 GPUs.',
     'In a previous life I was into computer graphics, shader and CUDA programming, graph neural networks and low-level automatic differentiation. I got into machine learning through differentiable simulations and physics surrogates. Personal highlights were:',
@@ -30,72 +36,73 @@ export const me = {
     { label: 'LinkedIn', text: 'linkedin.com/in/andrin-rehmann', href: 'https://www.linkedin.com/in/andrin-rehmann-824490127/' },
     { label: 'YouTube', text: 'youtube.com', href: 'https://www.youtube.com/channel/UCxa7KdPyq9Omlkfcyr5pVZA' },
   ],
-  // cv.pdf is built from tools/cv/cv.tex: `tectonic -o . tools/cv/cv.tex` in the site folder. `file` is the name
-  // it is saved under.
-  cv: { label: 'Curriculum vitae', href: new URL('../cv.pdf', import.meta.url).href, file: 'andrin-rehmann-cv.pdf' },
+  // cv.pdf is built from tools/cv/cv.tex: `tectonic -o . tools/cv/cv.tex` in the site folder. The build
+  // (tools/build.mjs) puts it at this address.
+  cv: { label: 'Curriculum vitae', href: '/andrin-rehmann-cv.pdf' },
 };
 
 // month: of a paper, when it was published; of a project, the one with the most commits
 export const projects = [
   { slug: 'cadjoint', title: 'cadjoint', year: 2026, month: 9, kind: 'Software',
     blurb: 'Differentiable implicit CAD in the browser. Edit by GUI or code, solve constraints, render with WebGPU raymarching, optimise shapes end to end.',
-    href: 'https://andrinr.github.io/cadjoint/', image: 'cadjoint.jpg' },
+    href: 'https://andrinr.github.io/cadjoint/', image: 'cadjoint' },
   { slug: 'mosaic', title: 'Mosaic', year: 2026, month: 6, kind: 'Benchmark', also: ['Research'],
     blurb: 'A benchmark suite for differentiable physics solvers. NeurIPS 2026.',
-    href: 'https://docs.pasteurlabs.ai/projects/mosaic/stable', image: 'mosaic.jpg' },
+    href: 'https://docs.pasteurlabs.ai/projects/mosaic/stable', image: 'mosaic' },
   { slug: 'chimera', title: 'Chimera', year: 2026, month: 12, kind: 'Game',
     blurb: 'A printable strategy game with modular creatures, a field guide and a playable browser edition.',
-    href: 'https://andrinr.github.io/chimera/', image: 'chimera.jpg' },
+    href: 'https://andrinr.github.io/chimera/', image: 'chimera' },
   { slug: 'pilzradar', title: 'Pilzradar', year: 2026, month: 9, kind: 'Web',
     blurb: 'Mushroom habitat maps for Switzerland from forest, terrain and weather data.',
-    href: 'https://www.pilzradar.ch/', image: 'pilzradar.jpg' },
+    href: 'https://www.pilzradar.ch/', image: 'pilzradar' },
   { slug: 'rocket-fins', title: 'Rocket fin optimisation', year: 2025, month: 11, kind: 'Showcase',
     blurb: 'Gradients through Ansys SpaceClaim, a mesh converter and PyMAPDL, composed with Tesseract, to optimise the grid fins of a rocket. The design that came out of it is 24% stiffer than a regular grid at the same mass.',
-    href: 'https://github.com/pasteurlabs/tesseract-core/tree/main/demo/_showcase/ansys-shapeopt', image: 'rocket-fins.jpg' },
+    href: 'https://github.com/pasteurlabs/tesseract-core/tree/main/demo/_showcase/ansys-shapeopt', image: 'rocket-fins' },
   { slug: 'shapeopt', title: 'Surrogate-based shape optimisation', year: 2025, month: 11, kind: 'Paper',
     blurb: 'A differentiable pipeline for shape optimisation built on a surrogate solver. DiffSys workshop, EurIPS 2025.',
-    href: 'https://openreview.net/forum?id=TZ3VkOQINw', image: 'shapeopt.jpg' },
+    href: 'https://openreview.net/forum?id=TZ3VkOQINw', image: 'shapeopt' },
   { slug: 'pipeline-ad', title: 'Pipeline-level differentiable programming', year: 2025, month: 7, kind: 'Paper',
     blurb: 'Automatic differentiation through whole pipelines of simulators with Tesseract, shown on a parametric shape optimisation. Python in Science Conference 2025.',
-    href: 'https://doi.org/10.25080/kvfm5762', image: 'pipeline-ad.jpg' },
+    href: 'https://doi.org/10.25080/kvfm5762', image: 'pipeline-ad' },
   { slug: 'evo', title: 'evo', year: 2025, month: 12, kind: 'Software',
     blurb: 'Evolutionary neural network training in Rust.',
-    href: 'https://github.com/andrinr/evo', image: 'evo.jpg' },
+    href: 'https://github.com/andrinr/evo', image: 'evo' },
   { slug: 'cosmax', title: 'cosmax', year: 2024, month: 11, kind: 'Software',
     blurb: 'Fast, differentiable analysis and optimisation tools for cosmology on structured and unstructured data, in JAX.',
-    href: 'https://andrinr.github.io/cosmax/', image: 'cosmax.jpg' },
+    href: 'https://andrinr.github.io/cosmax/', image: 'cosmax' },
   { slug: 'ic-prediction', title: 'IC prediction', year: 2024, month: 9, kind: 'Research',
     blurb: 'Predicting dark matter initial conditions with JAX and Equinox. MSc thesis.',
-    href: 'https://github.com/andrinr/IC-prediction', image: 'ic-prediction.jpg' },
+    href: 'https://github.com/andrinr/IC-prediction', image: 'ic-prediction' },
   { slug: 'gsn', title: 'Graph Spring Neural ODEs', year: 2025, month: 5, kind: 'Paper',
     blurb: 'Link sign prediction on signed graphs with a spring-based neural ODE. Machine Learning (Springer Nature), 2025.',
-    href: 'https://arxiv.org/abs/2412.12916', image: 'gsn.jpg' },
+    href: 'https://arxiv.org/abs/2412.12916', image: 'gsn' },
   { slug: 'webgpu-noodles', title: 'WebGPU noodles', year: 2023, month: 10, kind: 'Graphics',
     blurb: 'GPU ODE solver with 3D extrusion and rendering in WebGPU.',
-    href: 'https://github.com/andrinr/webgpu-noodles', image: 'webgpu-noodles.jpg' },
+    href: 'https://github.com/andrinr/webgpu-noodles', image: 'webgpu-noodles' },
   { slug: 'pbdl', title: 'Differentiable physics', year: 2023, month: 5, kind: 'Research',
     blurb: 'Notebooks on differentiable ODE and PDE solvers in JAX, used to optimise initial states: a Verlet integrator, the thrust vector control of a rocket, the Burgers and wave equations.',
-    href: 'https://github.com/andrinr/pbdl', image: 'pbdl.jpg' },
+    href: 'https://github.com/andrinr/pbdl', image: 'pbdl' },
   { slug: 'gpu-load-balance', title: 'GPU load balancing', year: 2022, month: 8, kind: 'HPC',
     blurb: 'Orthogonal recursive bisection on the GPU for load balancing in large N-body simulations. CUDA and C++. BSc thesis.',
-    href: 'https://github.com/andrinr/gpu-load-balance', image: 'gpu-load-balance.jpg' },
+    href: 'https://github.com/andrinr/gpu-load-balance', image: 'gpu-load-balance' },
   { slug: 'frequency-particles', title: 'Frequency particles', year: 2020, month: 9, kind: 'Visuals',
     blurb: 'Audio-frequency-driven GPU particle system in TouchDesigner.',
-    href: 'https://github.com/andrinr/frequency-gpu-particles', image: 'frequency-particles.jpg' },
+    href: 'https://github.com/andrinr/frequency-gpu-particles', image: 'frequency-particles' },
   { slug: 'lets-be-evil', title: 'Let’s Be Evil', year: 2016, month: 8, kind: 'Film',
     blurb: 'Concept artist on the science fiction horror film by Martin Owen.',
-    href: 'https://www.imdb.com/title/tt3655682/', image: 'lets-be-evil.jpg' },
+    href: 'https://www.imdb.com/title/tt3655682/', image: 'lets-be-evil' },
   { slug: 'kelly-clarkson', title: 'Kelly Clarkson Summer Tour', year: 2015, month: 7, kind: 'Visuals',
     blurb: 'Stage visuals for the summer tour of 2015. The video shows a selection.',
-    href: 'https://www.youtube.com/watch?v=2mTZRifMlRo', image: 'kelly-clarkson.jpg' },
+    href: 'https://www.youtube.com/watch?v=2mTZRifMlRo', image: 'kelly-clarkson' },
   { slug: 'vice', title: 'VICE on Particle Audio React', year: 2014, month: 10, kind: 'Press',
     blurb: 'Article by Becky Chung about my visualisation of “The Re-Up” by Tipper with 480,000 particles.',
-    href: 'https://www.vice.com/en/article/480000-particles-compose-this-undulating-audio-visualization/', image: 'vice.jpg' },
+    href: 'https://www.vice.com/en/article/480000-particles-compose-this-undulating-audio-visualization/', image: 'vice' },
 ];
 
-// Posts: { slug, title, date: 'YYYY-MM-DD', minutes, summary, body, image, note }. `body` is HTML, `image` the
-// address of the picture on the card, `note` a word shown beside the date.
-export const posts = [backgroundSimulation];
+// Posts: { slug, title, date: 'YYYY-MM-DD', updated, minutes, summary, body, image, also, note }. The slug is the name of
+// the folder and with it the address, /posts/<slug>/. `body` is HTML, `image` the address of the picture on the card,
+// `updated` the day of the last real change, `note` a word shown beside the date.
+export const posts = [darkMatter];
 
 // from, to: months where the CV gives them, else years. Without `to` it goes on.
 export const timeline = [

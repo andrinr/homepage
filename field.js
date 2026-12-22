@@ -1,6 +1,6 @@
 // The page background: a periodic dark matter N-body box, drawn from a camera inside it.
 //
-//   startField(canvas, S, { data, limit }) -> resolves once the first particles are on screen
+//   startField(canvas, S, { about, bin, limit }) -> resolves once the first particles are on screen
 //
 // S is shared with the page and read every frame:
 //   S.place     { p: [x, y, z] as fractions of the box, yaw, pitch }   where this page looks from
@@ -16,7 +16,7 @@
 // elements in the box: { eye, base, heading, r, u, f, tanV, back }. eye is not wrapped into the box; base is the
 // page's place without the scroll travel; r, u, f are the axes of the view; tanV is the tangent of half the
 // vertical field of view.
-import { initGL, program, target, sizeCanvas, FULLSCREEN_VS } from './shared/gl.js';
+import { initGL, program, ready, target, sizeCanvas, FULLSCREEN_VS } from './shared/gl.js';
 
 // Tunables. window.__F exposes them for live adjustment from the console.
 export const F = {
@@ -972,7 +972,7 @@ function depthCue(name) {
   Object.assign(F.depth, { shift, pale }); F.fog = fog;
 }
 
-export async function startField(canvas, S, { data, limit = Infinity, still = false } = {}) {
+export async function startField(canvas, S, { about, bin, gasFile, galaxyFile, limit = Infinity, still = false } = {}) {
   window.__F = F;
   const { gl, caps } = initGL(canvas);
   const flags = new URLSearchParams(location.search);    // ?sheet=0, ?dof=0.6, ?glow=0: switch the experiments
@@ -1001,9 +1001,10 @@ export async function startField(canvas, S, { data, limit = Infinity, still = fa
   const upProg = program(gl, FULLSCREEN_VS, UP_FS, { label: 'up' });
   const coresProg = program(gl, FULLSCREEN_VS, CORES_FS, { label: 'cores' });
   const streakProg = program(gl, FULLSCREEN_VS, STREAK_FS, { label: 'streak' });
-  const gasProg = program(gl, GAS_VS, DEPOSIT_FS, { label: 'gas' });
-  const galProg = program(gl, GALAXY_VS, GALAXY_FS, { label: 'galaxies' });
+  const gasProg = gasFile && program(gl, GAS_VS, DEPOSIT_FS, { label: 'gas' });
+  const galProg = galaxyFile && program(gl, GALAXY_VS, GALAXY_FS, { label: 'galaxies' });
   const dotsProg = program(gl, DOTS_VS, DOTS_FS, { label: 'dots' });
+  await ready(gl, [deposit, sheetProg, averageProg, thickProg, show, calmProg, brightProg, downProg, upProg, coresProg, streakProg, gasProg, galProg, dotsProg].filter(Boolean));
   // The density scale takes its colours from the page's palette, so the field and the page cannot drift apart.
   const palette = () => {                                // window.__palette() reads the colours again, after a change in the console
     const styles = getComputedStyle(document.documentElement);
@@ -1020,7 +1021,7 @@ export async function startField(canvas, S, { data, limit = Infinity, still = fa
   window.__palette = palette;
 
   const get = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(`data: ${url} ${r.status}`); return r; };
-  const meta = await (await get(data + '.json')).json();
+  const meta = await (await get(about)).json();
   const [nx, ny, nz] = meta.shape, N = nx * ny * nz, K = meta.keyframes, stride = meta.stride ?? K * 3, den8 = meta.density;
   const cell = meta.spacing_mpc_h, spacing = Math.cbrt(cell[0] * cell[1] * cell[2]);
   const box = [nx * cell[0], ny * cell[1], nz * cell[2]];
@@ -1058,9 +1059,9 @@ export async function startField(canvas, S, { data, limit = Infinity, still = fa
   }
 
   // Ordinary matter: the gas displacement field as a 3D texture and the galaxy catalogue as a second vertex
-  // buffer. Both are small, optional, and arrive after the first particles.
+  // buffer. Both are optional and only loaded for a page with a lens: startField gets their addresses then.
   const matter = { push: null, gal: null, vao: null, count: 0, bracket: -1 };
-  if (meta.gas) get(data + '.gas.bin').then((r) => r.arrayBuffer()).then((b) => {
+  if (meta.gas && gasFile) get(gasFile).then((r) => r.arrayBuffer()).then((b) => {
     const t = gl.createTexture(), [gx, gy, gz] = meta.gas.shape;
     gl.bindTexture(gl.TEXTURE_3D, t);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
@@ -1070,7 +1071,7 @@ export async function startField(canvas, S, { data, limit = Infinity, still = fa
     gl.bindTexture(gl.TEXTURE_3D, null);
     matter.push = t;
   }).catch((e) => console.warn(e));
-  if (meta.galaxies) get(data + '.gal.bin').then((r) => r.arrayBuffer()).then((b) => {
+  if (meta.galaxies && galaxyFile) get(galaxyFile).then((r) => r.arrayBuffer()).then((b) => {
     matter.gal = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, matter.gal);
     gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(b), gl.STATIC_DRAW);
@@ -1093,10 +1094,12 @@ export async function startField(canvas, S, { data, limit = Infinity, still = fa
   // The sheet needs the whole lattice, a half-float target to average in, and a shuffle that covers it exactly.
   const pm0 = meta.perm, sheet = { psi: null, rho: null, low: null, have: 0, full: 1, frame: 0, prev: null, cur: 0, back: null };
   const sheetable = !still && caps.f16 && den8 && want === N && (!pm0 || 2 ** pm0.bits === N) && gl.getParameter(gl.MAX_3D_TEXTURE_SIZE) >= Math.max(nx, ny, nz);
-  function buildSheet(bytes) {                           // file order -> lattice order, as 3D textures (z fastest)
+  async function buildSheet(bytes) {                     // file order -> lattice order, as 3D textures (z fastest)
+    q.quiet = Infinity;                                  // this is not a rendering cost
     const psi = Array.from({ length: K }, () => new Int8Array(N * 3)), rho = new Uint8Array(N), view = new Int8Array(bytes.buffer, bytes.byteOffset, bytes.length);
     const m = N - 1, b = pm0 ? pm0.bits : 0, s1 = (b >> 1) + 1, s2 = (b >> 1) - 1;
     for (let i = 0; i < N; i++) {
+      if (!(i & 0x3ffff) && i) await new Promise((r) => setTimeout(r));       // in 16 parts, with frames between them
       let h = i;
       if (pm0) { h = Math.imul(i, pm0.mul[0]) & m; h ^= h >>> s1; h = Math.imul(h, pm0.mul[1]) & m; h ^= h >>> s2; h = Math.imul(h, pm0.mul[2]) & m; }
       const o = i * stride, t = h * 3;
@@ -1124,16 +1127,16 @@ export async function startField(canvas, S, { data, limit = Infinity, still = fa
       sheet.low = tex(gl.RGB8_SNORM, gl.RGB, gl.BYTE, Int8Array.from(sum, (v) => Math.round(v / c ** 3)), c);
     }
     gl.bindTexture(gl.TEXTURE_3D, null);
-    q.quiet = performance.now() + 700;                   // the rebuild is not a rendering cost
+    q.quiet = performance.now() + 700;
   }
   const first = new Promise((resolve, reject) => {
     (async () => {
-      const res = await get(data + '.bin'), total = want * stride;
+      const res = await get(bin), total = want * stride;
       const keep = sheetable ? new Uint8Array(total) : null;
       const put = (at, part) => { gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferSubData(gl.ARRAY_BUFFER, at, part); keep?.set(part, at); };
       if (!res.body?.getReader) {
         put(0, new Uint8Array(await res.arrayBuffer()).subarray(0, total));
-        loaded = want; resolve(); if (keep) buildSheet(keep); return;
+        loaded = want; resolve(); if (keep) await buildSheet(keep); return;
       }
       const reader = res.body.getReader(), t0 = performance.now();
       for (let got = 0; got < total;) {
@@ -1148,7 +1151,7 @@ export async function startField(canvas, S, { data, limit = Infinity, still = fa
         if (got >= total) reader.cancel();
       }
       resolve();
-      if (keep && loaded === N) buildSheet(keep);
+      if (keep && loaded === N) await buildSheet(keep);
     })().catch(reject);
   });
 
@@ -1208,7 +1211,7 @@ export async function startField(canvas, S, { data, limit = Infinity, still = fa
     GW = Math.max(8, Math.round(TW * F.gas.res)); GH = Math.max(8, Math.round(TH * F.gas.res));
     gmargin = Math.ceil(F.gas.maxSprite / 2) + 1;
     gas?.dispose();
-    gas = meta.gas ? oneChannel(GW + 2 * gmargin, GH + 2 * gmargin) : null;
+    gas = meta.gas && gasFile ? oneChannel(GW + 2 * gmargin, GH + 2 * gmargin) : null;
     if (light) for (const t of Object.values(light).flat()) t.dispose();
     const type = caps.f16 ? 'f16' : 'u8', bw = Math.max(8, Math.ceil(TW / 4)), bh = Math.max(8, Math.ceil(TH / 4));
     const levels = [];                                   // a quarter of the resolution, then halved down to a few texels
@@ -1750,8 +1753,9 @@ export async function startField(canvas, S, { data, limit = Infinity, still = fa
     }
   }
 
+  if (pull) await ready(gl, [pull.prog]);
   await first;
-  q.quiet = performance.now() + 1500;                     // shader compilation and the first uploads
+  q.quiet = Math.max(q.quiet, performance.now() + 1500);                     // shader compilation and the first uploads
   window.__step = (n = 60, dt = 1 / 60) => { for (let i = 0; i < n; i++) render(dt); };      // advance n frames at once (tests)
   // Tests: the fastest matter (Mpc/h per second) and the largest displacement (Mpc/h) in the layer of the pointer's mass.
   window.__pull = () => {

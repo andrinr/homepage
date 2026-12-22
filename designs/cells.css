@@ -37,8 +37,8 @@ h1, h2, .tag b, .what b, .foot .mail, .bar, .index b { font-weight: 600; font-st
 .chips button[aria-pressed="true"] { background: var(--pick); color: var(--pick-ink); }
 
 .index { display: none; list-style: none; margin: 0; padding: 0; }           /* the work as a list, where there is room beside the cells */
-.index a, .toc button { padding: clamp(3px, .62vh, 7px) 10px; margin: 0 -10px; border-radius: 10px; }
-.index b, .toc button { font-size: 14px; font-weight: 600; font-stretch: 125%; line-height: 1.2; letter-spacing: -.02em; }
+.index a, .toc a { padding: clamp(3px, .62vh, 7px) 10px; margin: 0 -10px; border-radius: 10px; }
+.index b, .toc a { font-size: 14px; font-weight: 600; font-stretch: 125%; line-height: 1.2; letter-spacing: -.02em; }
 .cells { position: relative; --area: 100000; --columns: 400; }           /* px² of a cell of size 1, px of a column */
 .cell { position: absolute; inset: 0; overflow: hidden; background: var(--c-void); outline: none; }
 .cell img { position: absolute; object-fit: cover; }
@@ -63,12 +63,12 @@ h1, h2, .tag b, .what b, .foot .mail, .bar, .index b { font-weight: 600; font-st
 .meta { display: flex; justify-content: space-between; gap: 20px; font-size: 12.5px; line-height: 1.3; }
 .toc { margin-top: clamp(16px, 3vh, 26px); }
 .toc ul { list-style: none; margin: 0; padding: 0; }
-.toc button { width: calc(100% + 20px); border: 0; background: none; color: var(--c-petrol); font-family: inherit; text-align: left; cursor: pointer; }
-.toc button[aria-current] { background: var(--pick); color: var(--pick-ink); }
+.toc a { display: block; color: var(--c-petrol); }
+.toc a[aria-current] { background: var(--pick); color: var(--pick-ink); }
 /* The parts of the section being read, held together by a line */
 .parts { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .3s ease, visibility .3s; }
 .parts > ul { overflow: hidden; margin-left: 1px; padding-left: 13px; border-left: 2px solid var(--c-petrol); }
-.parts button { width: 100%; margin: 0; padding: 4px 10px; border-radius: 8px; color: inherit; font-size: 13.5px; font-weight: 500; font-stretch: 100%; line-height: 1.25; letter-spacing: 0; }
+.parts a { margin: 0; padding: 4px 10px; border-radius: 8px; color: inherit; font-size: 13.5px; font-weight: 500; font-stretch: 100%; line-height: 1.25; letter-spacing: 0; }
 .toc li:has([aria-current]) > .parts { grid-template-rows: 1fr; visibility: visible; margin: 3px 0 9px; }
 @supports not selector(:has(a)) { .parts { grid-template-rows: 1fr; visibility: visible; } }
 .text { max-width: 41em; }
@@ -114,21 +114,34 @@ ul.bio { margin-top: 0; padding-left: 1.1em; }
 .about .links { margin-top: 28px; }
 .about .btn.solid { background: var(--c-petrol); }
 .about .btn.solid:hover { background: var(--c-deep); }
-/* The timeline: a line at the start of every year, a bar from the start of an entry to its end (--a, --b) */
-.time { grid-column: 1 / -1; position: relative; padding: 38px 0 6px; }
-.years span { position: absolute; top: 0; bottom: 0; padding-left: 7px; border-left: 1px solid var(--line); font: 12px/1 'Geist Mono', monospace; color: var(--mute); }
+/* The timeline: a line at the start of every year, a bar from the start of an entry (--from) to its end (--to). --start is
+   the first year on the axis; its button changes it. A bar that starts earlier fades out at the edge, and one that goes on
+   fades out at today. */
+@property --start { syntax: '<number>'; inherits: true; initial-value: 2020; }
+.time { --start: var(--open); grid-column: 1 / -1; position: relative; padding: 38px 0 6px; overflow-x: clip; transition: --start .6s cubic-bezier(.3, 0, .1, 1); interpolate-size: allow-keywords; }
+.time.all { --start: var(--first); }
+.time li, .years span { --year: calc(100% / (var(--last) - var(--start))); --a: max(0%, (var(--from) - var(--start)) * var(--year)); --b: calc((var(--to) - var(--start)) * var(--year)); }
+.years span { position: absolute; left: calc((var(--from) - var(--start)) * var(--year)); top: 0; bottom: 68px; padding-left: 7px; border-left: 1px solid var(--line); font: 12px/1 'Geist Mono', monospace; color: var(--mute); }
 .time ol { position: relative; list-style: none; margin: 0; padding: 0; }
 .time a { position: relative; display: block; height: 46px; }
-.time i { position: absolute; left: var(--a); width: calc(var(--b) - var(--a)); top: 17px; height: 12px; border-radius: 999px; background: var(--c-petrol); }
-.now i { background: var(--c-orange); }
-.what { position: absolute; top: 50%; translate: 0 -50%; padding: 3px 14px; font-size: 15px; line-height: 1.3; }
-.before .what { right: calc(100% - var(--a)); text-align: right; }
+.time i { --in: clamp(0px, (var(--start) - var(--from)) * 999px, min(72px, 90%)); --out: 0px; position: absolute; left: var(--a); width: calc(var(--b) - var(--a)); top: 17px; height: 12px; border-radius: 999px; background: var(--c-petrol);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 var(--in), #000 calc(100% - var(--out)), transparent); mask: linear-gradient(90deg, transparent, #000 var(--in), #000 calc(100% - var(--out)), transparent); }
+.now i { --out: min(72px, 90%); border-radius: 999px 0 0 999px; }
+.past a { transition: height .4s, opacity .4s, visibility .4s; }
+.time:not(.all) .past a { height: 0; padding: 0; opacity: 0; visibility: hidden; overflow: hidden; }
+.time .btn { margin-top: 18px; }
+.time .btn span { display: inline-flex; align-items: center; gap: 9px; }
+.time:not(.all) .btn span + span, .time.all .btn span:first-child { display: none; }
+.what { position: absolute; top: 50%; translate: 0 -50%; display: flex; flex-wrap: wrap; column-gap: .5em; padding: 3px 14px; font-size: 15px; line-height: 1.3; }
+.before .what { right: calc(100% - var(--a)); justify-content: end; text-align: right; }
 .after .what { left: var(--b); }
-.what b { margin-right: .5em; font-size: 14.6px; letter-spacing: -.03em; }
+.what b { font-size: 14.6px; letter-spacing: -.03em; }
 .time a[href]:hover b { text-decoration: underline; text-underline-offset: 4px; }
 
 .foot { min-height: 100svh; display: grid; align-content: end; justify-items: start; gap: 18px; padding: 0 var(--pad) clamp(40px, 7vh, 76px); }
-.foot .mail { font-size: clamp(18.4px, 3.56vw, 56.2px); letter-spacing: var(--track); }
+.foot .mail { display: flex; flex-wrap: wrap; align-items: center; gap: 12px clamp(14px, 1.6vw, 26px); font-size: clamp(18.4px, 3.56vw, 56.2px); letter-spacing: var(--track); }
+.mail a { user-select: text; -webkit-user-select: text; }               /* selected by dragging, like any text */
+.mail .btn { min-width: 105px; letter-spacing: 0; font-weight: 500; font-stretch: 100%; }
 
 /* With room for it: one left column on every page, for headings, the list of the work and the contents of a post. The
    list stays in view beside the cells down to the last of them. */
@@ -151,16 +164,19 @@ ul.bio { margin-top: 0; padding-left: 1.1em; }
   .time { grid-column: 2; }
   .foot { padding-left: calc(var(--side) + var(--in)); }
 }
-@media (max-width: 880px) { .meta { justify-content: start; } .toc { margin-bottom: 28px; } .toc > ul { display: flex; flex-wrap: wrap; gap: 2px 22px; } .parts { display: none; } .toc button { width: auto; padding-block: 7px; font-size: 15px; } }
+@media (max-width: 880px) { .meta { justify-content: start; } .toc { margin-bottom: 28px; } .toc > ul { display: flex; flex-wrap: wrap; gap: 2px 22px; } .parts { display: none; } .toc a { padding-block: 7px; font-size: 15px; } }
 @media (max-width: 880px) {
   /* No room beside the bars: the words stand above them, along the side they had more room on */
   .about { display: block; }
   .about .col { margin: 26px 0 54px; }
+}
+/* Below this width the words of the timeline stand above the bars */
+@media (max-width: 1200px) {
   .time a { display: grid; height: auto; padding: 9px 0; }
   .time i { position: static; margin-left: var(--a); margin-top: 7px; height: 10px; }
-  .what { position: static; translate: none; padding: 0; background: none; font-size: 14px; }
-  .what b { display: block; margin: 0; }
-  .before .what { margin-right: calc(100% - var(--b)); text-align: right; }
+  .what { position: static; translate: none; display: block; padding: 0; font-size: 14px; }
+  .what b { display: block; }
+  .before .what { margin-right: calc(100% - var(--b)); }
   .after .what { margin-left: var(--a); }
 }
-@media (max-width: 560px) { .years span:nth-child(even) { font-size: 0; } }
+@media (max-width: 560px) { .all .years span { padding-left: 4px; font-size: 11px; } .all .years span:nth-child(even) { font-size: 0; } }

@@ -1,0 +1,42 @@
+# Builds and checks every pull request, and publishes main to www.andrinrehmann.ch.
+name: Publish
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write            # to sign in to AWS as the role homepage-publish, which only main may use (tools/aws/)
+
+concurrency:
+  group: publish-${{ github.ref }}
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LIVE: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Add the CV
+        if: env.LIVE == 'true'
+        env:
+          CV_PDF: ${{ secrets.CV_PDF }}
+        run: base64 -d <<< "$CV_PDF" > cv.pdf && file cv.pdf | grep -q 'PDF document'
+      - run: node tools/build.mjs
+      - run: node tools/check.mjs ${{ env.LIVE == 'true' && '--complete' || '' }}
+      - name: Sign in to AWS
+        if: env.LIVE == 'true'
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_PUBLISH_ROLE }}
+          mask-aws-account-id: true
+          aws-region: us-east-2
+      - name: Publish
+        if: env.LIVE == 'true'
+        run: tools/aws/publish.sh

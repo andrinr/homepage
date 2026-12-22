@@ -32,7 +32,7 @@
   }
 }
 * { box-sizing: border-box; }
-html { background: var(--ground); color: var(--ink); font-family: 'Mona Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+html { scroll-behavior: smooth; background: var(--ground); color: var(--ink); font-family: 'Mona Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 body { margin: 0; }
 a { color: inherit; text-decoration: none; }
 h1, h2, h3, p { margin: 0; }
@@ -40,7 +40,7 @@ h1, h2, h3, p { margin: 0; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* for screen readers only */
 
 #field { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
-main { position: relative; z-index: 1; transition: opacity .45s; }
+main { position: relative; z-index: 1; outline: none; }
 
 /* Top bar */
 .bar { position: fixed; inset: 0 0 auto 0; z-index: 5; height: 60px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 20px;
@@ -56,8 +56,8 @@ main { position: relative; z-index: 1; transition: opacity .45s; }
 .bar nav a:hover, .bar nav a[aria-current] { color: var(--ink); }
 
 /* Buttons */
-.btn { display: inline-flex; align-items: center; gap: 9px; height: 44px; padding: 0 18px; border-radius: 999px; background: var(--card);
-  font-size: 15px; font-weight: 500; transition: background .15s, color .15s; }
+.btn { display: inline-flex; align-items: center; gap: 9px; height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--card);
+  color: inherit; font-family: inherit; cursor: pointer; font-size: 15px; font-weight: 500; transition: background .15s, color .15s; }
 .btn:hover { background: var(--card-hi); }
 .btn.solid { background: var(--ink); color: var(--ground); }
 .btn.solid:hover { background: color-mix(in srgb, var(--ink) 84%, var(--ground)); }
@@ -110,4 +110,4 @@ main { position: relative; z-index: 1; transition: opacity .45s; }
     --plot-4: color-mix(in srgb, var(--c-teal) 36%, var(--c-white)); --plot-main: var(--c-teal); }
 }
 
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }

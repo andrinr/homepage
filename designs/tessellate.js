@@ -36,14 +36,17 @@ export function diagram(sites, W, H, { gap = 0, wide = 1.3 } = {}) {
     return poly;
   });
 }
-/** One step towards the areas asked for. Returns the largest error, as a share of the area. */
-export function relax(sites, areas, W, H, { wide = 1.3, move = 0.2, rate = 0.45 } = {}) {
+/** Whether a point lies in a polygon of a diagram. */
+export const holds = (poly, x, y) => poly.length > 2 && poly.every((p, i) => { const q = poly[(i + 1) % poly.length]; return (q[0] - p[0]) * (y - p[1]) >= (q[1] - p[1]) * (x - p[0]); });
+/** One step towards the areas asked for. Returns the largest error, as a share of the area. held: a site that stays where
+ *  it is, so that its cell grows around it. */
+export function relax(sites, areas, W, H, { wide = 1.3, move = 0.2, rate = 0.45, held = -1 } = {}) {
   let worst = 0;
   diagram(sites, W, H, { wide }).forEach((poly, i) => {
     const s = sites[i], m = measure(poly), miss = areas[i] - m.area;
     worst = Math.max(worst, Math.abs(miss) / areas[i]);
     s.w += rate * miss;
-    if (m.area) { s.x += move * (m.x - s.x); s.y += move * (m.y - s.y); }
+    if (m.area && i !== held) { s.x += move * (m.x - s.x); s.y += move * (m.y - s.y); }
   });
   return worst;
 }

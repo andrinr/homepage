@@ -1,0 +1,4 @@
+/* Mona Sans (GitHub) and Geist Mono (Vercel), both under the SIL Open Font License 1.1. The files hold the Latin
+   characters and all weights; Greek letters and mathematical signs come from the fonts of the system. */
+@font-face { font-family: 'Mona Sans'; src: url(/assets/fonts/mona-sans.woff2) format('woff2'); font-weight: 200 900; font-stretch: 75% 125%; font-display: swap; }
+@font-face { font-family: 'Geist Mono'; src: url(/assets/fonts/geist-mono.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }

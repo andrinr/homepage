@@ -1,102 +1,117 @@
-// The pages (designs/cells.js) over the dark matter field (field.js). This file holds what is
-// between them: the state the field reads, the routes, the pointer and the bar.
+// The page in a browser. Every page is a file that is complete without this (pages/, written by tools/build.mjs). Added
+// here are the dark matter field behind it (field.js), the cells (designs/cells.js) and the way from page to page: a link
+// within the site puts the content of the other file in place of this one, so the field goes on and the camera flies to
+// the place of the new page.
 //
 // Hooks in the markup of the pages:
-//   [data-field]                    the field shows at full strength inside the element (see field.js)
-//   [data-text]                     text to read: the pointer does not pull the matter while it is over it
-//   [data-nav="about"]              marked aria-current while that section is read
-//   [data-goto="x"], [data-sec="x"] a button that scrolls to a section, marked while the section is read
-import { onRoute, reducedMotion } from './shared/site.js';
+//   [data-field]   the field shows at full strength inside the element (see field.js)
+//   [data-text]    text to read: the pointer does not pull the matter while it is over it
+import { reducedMotion } from './shared/site.js';
 import { glFallback } from './shared/gl.js';
 import { startField } from './field.js';
-import { bar, posts } from './designs/kit.js';
-import * as pages from './designs/cells.js';
+import * as cells from './designs/cells.js';
 
-const params = new URLSearchParams(location.search);
-const view = document.getElementById('view');
-const all = (selector) => document.querySelectorAll(selector);
-const smoothly = () => ({ behavior: reducedMotion() ? 'auto' : 'smooth' });
+const view = document.getElementById('view'), bar = document.getElementById('bar');
 
 // ───────────────────────── State shared with the field ─────────────────────────
 const hash = (s) => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
 // Every page looks from another point of the same box. Positions are fractions of the box; the view is along +z.
 // Home looks along +z at the box centre, where the constrained run has its letters, from 72 Mpc/h away (z = 120 of
-// 128) plus the distance the camera stands back (F.back in field.js). Other keys get a place from their hash,
-// and keep it: setting the same place twice starts no flight.
-const PLACES = { home: { p: [0.5, 0.5, 0.9375], yaw: 0, pitch: 0 } };
-const placeOf = (key) => {
-  const h = hash(key), f = (n) => ((h >>> n) % 251) / 251;
-  return (PLACES[key] ??= { p: [f(0), f(8), f(16)], yaw: (f(5) - 0.5) * 0.4, pitch: (f(12) - 0.5) * 0.12 });
+// 128) plus the distance the camera stands back (F.back in field.js). Other pages get a place from the
+// hash of their address, and keep it: setting the same place twice starts no flight.
+const PLACES = {
+  '/': { p: [0.5, 0.5, 0.9375], yaw: 0, pitch: 0 },
+  '/posts/rendering-dark-matter-in-the-browser/': { p: [0.6135, 0.2988, 0.2709], yaw: -0.0438, pitch: -0.0131 },
 };
-const S = {
-  view: 'home', key: '', ptr: [0.5, 0.5], place: placeOf('home'), a: 0, a0: 0.5, rate: 1, dim: 0, soft: 240, pull: null,
-  targetA: () => 1,
+const placeOf = (path) => {
+  const h = hash(path), f = (n) => ((h >>> n) % 251) / 251;
+  return (PLACES[path] ??= { p: [f(0), f(8), f(16)], yaw: (f(5) - 0.5) * 0.4, pitch: (f(12) - 0.5) * 0.12 });
 };
-window.__S = S;
+const S = { ptr: [0.5, 0.5], place: placeOf(location.pathname), a: 0, a0: 0.5, rate: 1, dim: 0, soft: 240, pull: null, targetA: () => 1 };
+
+// A plain visit to the home page opens on the box at a = 0.5, the first saved state, and lets it grow to today
+// in about four seconds (a steady 0.15 per second, then it settles). The camera does not move. Other visits start
+// at the same state and catch up at once.
+let opening = location.pathname === '/' && !location.hash && !history.state?.y && !reducedMotion();
+if (opening) Object.assign(S, { rate: 1.2, speed: 0.15 });
+function settle() { opening = false; S.rate = 1; S.speed = null; }
 
 // ───────────────────────── Pages ─────────────────────────
-// home() and post(slug) give the markup of a view. mount(view) wires a drawn view up and returns a function that
-// undoes it. section(view, name) is called when a link asks for a section of the home view (#/work, #/writing,
-// #/about, #/contact). solid(view) says whether the bar needs a ground of its own,
-// flow() where the sweep between two grounds lies that it shows a piece of.
-let unmount = null;
-document.getElementById('chrome').innerHTML = bar;
+let path = location.pathname, unmount = null, turn = 0;
+function mount() {
+  unmount = cells.mount(view);
+  if (view.querySelector('line-plot')) import('./shared/plot.js');
+}
+/** Goes to a height of the page or, without one, to the section its address names. At once, on a page that is new. */
+function arrive(y) {
+  const section = document.getElementById(location.hash.slice(1));
+  if (y == null && section) section.scrollIntoView({ behavior: 'instant' });
+  else scrollTo({ top: y ?? 0, behavior: 'instant' });
+}
 
-function draw(route) {
-  unmount?.();
-  view.innerHTML = route.view === 'post' ? pages.post(route.slug) : pages.home();
-  unmount = pages.mount(view);
+const files = new Map();
+const file = (path) => {
+  if (!files.has(path)) files.set(path, fetch(path).then((r) => (r.ok ? r.text() : null)).catch(() => null).then((text) => { if (!text) files.delete(path); return text; }));
+  return files.get(path);
+};
+const HEAD = 'title, link[rel="canonical"], meta[name="description"], meta[name="robots"], meta[property], script[type="application/ld+json"]';
+const script = (page) => page.querySelector('script[type="module"]')?.getAttribute('src');
+/** Shows another page of the site. y: the height it was left at, when the way leads back to it. */
+async function show(url, { push = false, y = null } = {}) {
+  const mine = ++turn, text = await file(new URL(url).pathname);
+  if (mine !== turn) return;                                // another link was followed meanwhile
+  const page = text && new DOMParser().parseFromString(text, 'text/html');
+  // A page that is missing, or one from a newer version of the site, is loaded in full
+  if (!page || script(page) !== script(document)) return push ? location.assign(url) : location.reload();
+  if (push) { keep(); history.pushState(null, '', url); }
+  settle();
+  unmount();
+  for (const el of document.head.querySelectorAll(HEAD)) el.remove();
+  document.head.append(...page.head.querySelectorAll(HEAD));
+  view.replaceChildren(...page.getElementById('view').childNodes);
+  path = location.pathname;
+  S.place = placeOf(path);
+  mount();
+  arrive(y);
+  view.focus({ preventScroll: true });                      // a screen reader and the Tab key start at the new page
   onScroll();
 }
 
-// ───────────────────────── Opening and routes ─────────────────────────
-// A plain visit to the home page opens on the box at a = 0.5, the first saved state, and lets it grow to today
-// in about four seconds (a steady 0.15 per second, then it settles). The camera does not move. Links to a
-// section or a post start at the same state and catch up at once.
-const OPENING = { rate: 1.2, speed: 0.15 };
-let opening = /^#?\/?$/.test(location.hash) && !reducedMotion();
-if (opening) Object.assign(S, OPENING);
-function settle() { opening = false; S.rate = 1; S.speed = null; }
-
-/** Scrolls to a section of the home view: at once on a page that has just been drawn. */
-const goTo = (name, now = false) => document.getElementById(['about', 'contact'].includes(name) ? name : 'work')?.scrollIntoView(now ? undefined : smoothly());
-// A link to the section that is already in the address changes nothing there, so no route follows from it.
-addEventListener('click', (e) => { const a = e.target.closest?.('a[href^="#/"]'); if (a && a.hash === location.hash && S.view === 'home') a.hash === '#/' ? scrollTo({ top: 0, ...smoothly() }) : goTo(a.hash.slice(2)); });
-
-onRoute((route) => {
-  if (route.view === 'post' && !posts.length) route = { view: 'home' };   // no posts: their addresses lead home
-  if (route.view === 'about') route = { view: 'home', section: 'about' };
-  const key = route.view === 'post' ? `post/${route.slug}` : route.view, other = key !== S.key;
-  if (other) {
-    if (S.key) settle();                                    // leaving the page it opened on
-    Object.assign(S, { view: route.view, key, place: placeOf(key) });
-    draw(route);
-    scrollTo(0, 0);
-  }
-  if (route.section) {
-    pages.section(view, route.section);
-    goTo(route.section, other);
+/** The address of a link to another page or section of the site that a plain click follows. */
+const within = (a) => a && a.origin === location.origin && a.pathname.endsWith('/') && !a.target && !a.hasAttribute('download');
+addEventListener('click', (e) => {
+  const a = e.target.closest?.('a[href]');
+  if (!within(a) || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  if (a.pathname !== path) { e.preventDefault(); show(a.href, { push: true }); }
+  else if (!a.hash) {                                       // to the top of this page; a section is left to the browser
+    e.preventDefault();
+    if (location.hash) history.pushState(null, '', a.href);
+    scrollTo({ top: 0 });
   }
 });
+addEventListener('pointerover', (e) => { const a = e.target.closest?.('a[href]'); if (within(a) && a.pathname !== path) file(a.pathname); }, { passive: true });
+addEventListener('popstate', (e) => { if (location.pathname !== path) show(location.href, { y: e.state?.y ?? null }); });
+// The height a page is left at is kept with its entry in the history
+const keep = () => history.replaceState({ y: Math.round(scrollY) }, '');
+let resting = 0;
+addEventListener('scroll', () => { clearTimeout(resting); resting = setTimeout(() => { if (location.pathname === path) keep(); }, 200); }, { passive: true });
 
-// ───────────────────────── Keys ─────────────────────────
-// Rendering experiments, to compare by eye while the page runs. 1: the dark matter sheet with frame averaging
-// (off: one sprite per particle). 2: depth of field. 3: glow. 4: contours.
-const fxOff = { dof: 0, glow: 0, outline: null };
-addEventListener('keydown', (e) => {
-  const F = window.__F;
-  if (!F || e.metaKey || e.ctrlKey || e.altKey || /^(input|textarea|select)$/i.test(e.target.tagName)) return;
-  if (e.key === '1') F.sheet.on = !F.sheet.on;
-  if (e.key === '2') [F.dof.aperture, fxOff.dof] = [fxOff.dof, F.dof.aperture];
-  if (e.key === '3') [F.glow.gain, fxOff.glow] = [fxOff.glow, F.glow.gain];
-  if (e.key === '4') { fxOff.outline ??= { ...F.outline, radius: 0, hard: 0, web: [0, 0, 0] }; [F.outline, fxOff.outline] = [fxOff.outline, F.outline]; }
+// ───────────────────────── The email address ─────────────────────────
+// It can be selected by dragging over it, and then the click that ends the drag does not open it. The button copies it.
+view.addEventListener('click', async (e) => {
+  if (e.target.closest('.mail a') && String(getSelection())) return e.preventDefault();
+  const button = e.target.closest('[data-copy]'), label = button?.lastElementChild;
+  if (!button) return;
+  const done = await navigator.clipboard.writeText(button.dataset.copy).then(() => true, () => false);
+  if (!done) getSelection().selectAllChildren(button.previousElementSibling);        // not allowed to copy: the address is selected instead
+  label.textContent = done ? 'Copied' : 'Selected';
+  setTimeout(() => { label.textContent = 'Copy'; }, 2000);
 });
+
+// The timeline starts in a later year than its first one; the button changes that
+view.addEventListener('click', (e) => e.target.closest('[data-years]')?.parentElement.classList.toggle('all'));
 
 // ───────────────────────── Pointer ─────────────────────────
-view.addEventListener('click', (e) => {
-  const go = e.target.closest?.('[data-goto]');
-  if (go) [...all('[data-sec]')].find((h) => h.dataset.sec === go.dataset.goto)?.scrollIntoView(smoothly());
-});
 // The pointer carries a mass that pulls the matter around it, and what it moves stays moved (field.js).
 // Moving the mouse over the field pulls at well under half strength; pressing pulls at full strength. Field is everything
 // inside a [data-field] element that is not a link, a button or text to read.
@@ -125,43 +140,48 @@ for (const type of ['pointerup', 'pointercancel', 'blur']) {
 }
 
 // ───────────────────────── Scroll ─────────────────────────
-// The bar is solid where it does not stand on the field; a list of sections marks the one being read.
-function onScroll() {
-  const el = document.getElementById('bar'), flow = pages.flow();
-  el.classList.toggle('solid', pages.solid(S.view));
-  if (flow) {
-    Object.assign(el.dataset, { on: flow.on, sweep: flow.name });
-    el.style.setProperty('--seam', `${flow.seam}px`); el.style.setProperty('--top', `${flow.top}px`);
-    for (const part of el.children) part.classList.toggle('dark', flow.dark(part.offsetLeft + part.offsetWidth / 2, 30));       // dark text where the ground behind it is light
-  }
-  // The link of the section being read is marked; a post has none of them
-  const top = (id) => document.getElementById(id)?.getBoundingClientRect().top ?? Infinity, line = 0.4 * innerHeight;
-  const here = ['contact', 'about', 'work'].find((id) => top(id) < line);
-  for (const a of all('[data-nav]')) a.dataset.nav === here ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current');
-  const marks = all('[data-goto]');
-  if (!marks.length) return;
-  let now = '';
-  for (const h of all('[data-sec]')) if (h.getBoundingClientRect().top < 0.4 * innerHeight) now = h.dataset.sec;
-  for (const m of marks) m.dataset.goto === now ? m.setAttribute('aria-current', 'location') : m.removeAttribute('aria-current');
+// The bar is solid where it does not stand on the field, and marks the section being read. So do the contents of an article.
+function mark(links, line) {
+  let now = null;
+  for (const a of links) if (a.pathname === path && document.getElementById(a.hash.slice(1))?.getBoundingClientRect().top < line) now = a;
+  for (const a of links) a === now ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current');
 }
+function onScroll() {
+  const flow = cells.flow();
+  bar.classList.toggle('solid', cells.solid());
+  if (flow) {
+    Object.assign(bar.dataset, { on: flow.on, sweep: flow.name });
+    bar.style.setProperty('--seam', `${flow.seam}px`); bar.style.setProperty('--top', `${flow.top}px`);
+    for (const part of bar.children) part.classList.toggle('dark', flow.dark(part.offsetLeft + part.offsetWidth / 2, 30));       // dark text where the ground behind it is light
+  }
+  mark(bar.querySelectorAll('nav a'), 0.4 * innerHeight);
+  mark(view.querySelectorAll('.toc a'), 0.4 * innerHeight);
+}
+
+mount();
+if (history.state?.y || location.hash) arrive(history.state?.y);
+onScroll();
 addEventListener('scroll', onScroll, { passive: true });
 new ResizeObserver(onScroll).observe(view);                  // a filter changes the height of the work
 
 // ───────────────────────── Field ─────────────────────────
-// Written by tools/sim/export.py. ?data=<name> loads another export, ?n=<count> caps the particle count.
+// Written by tools/sim/export.py. ?n=<count> caps the particle count; ?data=<name> loads another export from data/, on the
+// local server only.
 // The file is a shuffled sample, so a device takes as long a prefix as it can draw at its display's frame rate:
 // field.js stops the download when frames run long, or after a fixed time on a slow connection. Phones and
 // data-saver mode get a fixed, smaller share. (navigator.connection.effectiveType is not used: it is an
 // estimate from recent traffic and reported 3g on a local server.)
+const params = new URLSearchParams(location.search), canvas = document.getElementById('field'), other = params.get('data');
 const small = Math.max(innerWidth, innerHeight) < 900 || (navigator.deviceMemory ?? 8) <= 4;
 const cap = +params.get('n') || (navigator.connection?.saveData ? 2 ** 18 : small ? 2 ** 19 : Infinity);
-startField(document.getElementById('field'), S, {
+// The field starts after the page has been painted once: until then the text comes first.
+new Promise((painted) => requestAnimationFrame(() => setTimeout(painted))).then(() => startField(canvas, S, {
   // cut2-256: the initial density smoothed over 2 Mpc/h, so the web has fewer and larger knots. ar-256: the same
   // seed unsmoothed, its phases steered towards the letters AR at the box centre. fit-256: unsmoothed, unsteered.
-  data: `data/${params.get('data') ?? 'cut2-256'}`,
+  about: other ? `/data/${other}.json` : canvas.dataset.about, bin: other ? `/data/${other}.bin` : canvas.dataset.bin,
   limit: cap,
   still: reducedMotion(),
-}).then(() => {
+})).then(() => {
   const grown = setInterval(() => { if (!opening || S.a > 0.995) { settle(); clearInterval(grown); } }, 250);
 }).catch((e) => {
   if (!String(e.message).startsWith('data:')) return glFallback(e, 'dark');

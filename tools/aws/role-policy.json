@@ -1,0 +1,13 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["amplify:CreateDeployment", "amplify:StartDeployment", "amplify:GetJob"],
+      "Resource": [
+        "arn:aws:amplify:us-east-2:ACCOUNT:apps/d3fern626edxnq/branches/prod",
+        "arn:aws:amplify:us-east-2:ACCOUNT:apps/d3fern626edxnq/branches/prod/*"
+      ]
+    }
+  ]
+}

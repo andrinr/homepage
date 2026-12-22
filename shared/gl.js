@@ -1,8 +1,7 @@
 // WebGL2 setup.
 // WebGL2 runs on every current desktop and mobile browser, so the simulations use it instead of WebGPU:
-//   particle state  -> transform feedback (core WebGL2, exact float32)
-//   grid state      -> ping-pong between half-float render targets
-//   density / trails -> additive blending into a half-float target
+//   grid state -> ping-pong between half-float render targets
+//   density    -> additive blending into a half-float target
 
 export function initGL(canvas, opts = {}) {
   const gl = canvas.getContext('webgl2', {
@@ -19,34 +18,32 @@ export function initGL(canvas, opts = {}) {
   return { gl, caps: { f32, f16, f32linear } };
 }
 
-function compile(gl, type, src, label) {
-  const s = gl.createShader(type);
-  gl.shaderSource(s, src);
-  gl.compileShader(s);
-  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-    const msg = `[glsl ${label}] ${gl.getShaderInfoLog(s)}`;
-    (window.__glErrors ||= []).push(msg);
-    console.error(msg);
-  }
-  return s;
-}
-
-// Returns { prog, u } where u.<name> is the uniform location (cached).
-// feedback: names of vertex outputs to capture with transform feedback (separate buffers).
-export function program(gl, vsSrc, fsSrc, { feedback, label = 'program' } = {}) {
+// Starts to build a program. Returns { prog, u, label, shaders } where u.<name> is the uniform location (cached). Asking for
+// one, or drawing, waits until the program is built: await ready() first, and the page answers in the meantime.
+export function program(gl, vsSrc, fsSrc, { label = 'program' } = {}) {
   const prog = gl.createProgram();
-  gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, vsSrc, label + ' vs'));
-  gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, fsSrc, label + ' fs'));
-  if (feedback) gl.transformFeedbackVaryings(prog, feedback, gl.SEPARATE_ATTRIBS);
+  const shaders = [[gl.VERTEX_SHADER, vsSrc], [gl.FRAGMENT_SHADER, fsSrc]].map(([type, src]) => {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    gl.attachShader(prog, s);
+    return s;
+  });
   gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-    const msg = `[glsl ${label}] link: ${gl.getProgramInfoLog(prog)}`;
-    (window.__glErrors ||= []).push(msg);
-    console.error(msg);
-  }
   const cache = {};
   const u = new Proxy({}, { get: (_, name) => (cache[name] ??= gl.getUniformLocation(prog, name)) });
-  return { prog, u };
+  return { prog, u, label, shaders };
+}
+/** Waits until programs are built, and reports those with errors. */
+export async function ready(gl, programs) {
+  const { COMPLETION_STATUS_KHR: DONE } = gl.getExtension('KHR_parallel_shader_compile') ?? {};
+  while (DONE && !programs.every((p) => gl.getProgramParameter(p.prog, DONE))) await new Promise((r) => setTimeout(r, 10));
+  for (const { prog, label, shaders } of programs) {
+    if (gl.getProgramParameter(prog, gl.LINK_STATUS)) continue;
+    const msg = `[glsl ${label}] ${[...shaders.map((s) => gl.getShaderInfoLog(s)), gl.getProgramInfoLog(prog)].filter(Boolean).join('\n')}`;
+    (window.__glErrors ||= []).push(msg);
+    console.error(msg);
+  }
 }
 
 // Fullscreen triangle from gl_VertexID. Draw with gl.drawArrays(gl.TRIANGLES, 0, 3).

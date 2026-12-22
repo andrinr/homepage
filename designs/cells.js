@@ -1,87 +1,14 @@
 // Cells: the cosmic web as a layout. The voids are the cards: every entry of the work is a cell of one tessellation
 // (tessellate.js), larger the newer it is, and the web between them is the ground of the page, which turns from petrol
 // to white where About starts (flow.js). Pointing at a cell gives it more area and its neighbours make room; on a touch
-// screen the first tap does that, and the second follows the link. Everything else is set plainly: a post is an article
-// on white with its contents beside it.
-import { me, timeline, work, GROUPS, groupsOf, icons, esc, to, external, button, cv, foot, landing, bodyOf, sectionsOf, metaOf, postAt } from './kit.js';
+// screen the first tap does that, and the second follows the link. The markup is in pages/pages.js.
 import { reducedMotion } from '../shared/site.js';
-import { diagram, relax, seeds, coreOf, around } from './tessellate.js';
+import { diagram, relax, seeds, holds, coreOf, around } from './tessellate.js';
 import { isLight, REACH } from './flow.js';
 import { caption, morph, CORNER } from './caption.js';
 
-const newest = Math.max(...work.map((p) => p.year));
-const sizeOf = (p) => [1.45, 1.1][newest - p.year] ?? 0.8;
 let filter = 'All';
 const outside = (el) => filter !== 'All' && !!el.dataset.groups && !el.dataset.groups.split('|').includes(filter);        // not of the group picked
-
-// Every word is an element of its own, and after them comes a space, to be measured: caption.js sets them in lines
-const words = (text) => `${text.split(' ').map((w) => `<span>${esc(w)}</span>`).join('')}<span class="space"> </span>`;
-const cell = (p) => `
-  <a class="cell" ${to(p.href)} aria-label="${esc(`${p.title}, ${p.kind} ${p.when}. ${p.text}`)}" data-size="${sizeOf(p)}" data-groups="${esc(groupsOf(p).join('|'))}">
-    ${p.image ? `<img src="${esc(p.image)}" alt="" decoding="async">` : ''}
-    <span class="tag" aria-hidden="true"><b>${words(p.title)}<span class="go">${external(p.href) ? icons.out : icons.next}</span></b><i><span>${esc(p.kind)}</span><span>${esc(p.when)}</span><span class="space"> </span></i><span class="more">${words(p.text)}</span></span>
-  </a>`;
-// The timeline: one bar per entry on an axis of years. 'YYYY-MM' is a month; it starts with its first day and ends
-// with its last. A bare year is the middle of that year, or the whole year if the entry has no other.
-const now = new Date(), today = now.getFullYear() + (now.getMonth() + now.getDate() / 31) / 12;
-const inYears = (d, end) => { const [y, m] = d.split('-').map(Number); return m ? y + (m - (end ? 0 : 1)) / 12 : y + 0.5; };
-const spanOf = ({ from, to: until }) => (from === until ? [+from, +from + 1] : [inYears(from), until ? inYears(until, true) : today]);
-const axis = [Math.floor(Math.min(...timeline.map((t) => spanOf(t)[0]))), Math.ceil(today)];
-const onAxis = (y) => +((y - axis[0]) / (axis[1] - axis[0]) * 100).toFixed(2);
-const bar = (t) => {
-  const [a, b] = spanOf(t).map(onAxis);           // the words stand on the side of the bar with more room
-  return `<li class="${a >= 100 - b ? 'before' : 'after'}${t.to ? '' : ' now'}" style="--a: ${a}%; --b: ${b}%"><a ${t.href ? to(t.href) : ''}><span class="what"><b>${esc(t.place)}</b> <span>${esc(t.text)}</span></span><span class="sr">, ${esc(t.date)}</span><i></i></a></li>`;
-};
-const about = () => `
-  <section class="about" id="about" data-text>
-    <h2>About</h2>
-    <div class="col">
-      ${me.bio.map((b) => `<p class="bio">${b}</p>`).join('')}
-      <ul class="bio">${me.highlights.map((h) => `<li>${h}</li>`).join('')}</ul>
-      <p class="bio">${me.freeTime}</p>
-      <p class="links"><a class="btn solid" ${cv}>${esc(me.cv.label)} ${icons.down}</a>${button(me.links[0])}</p>
-    </div>
-    <div class="time">
-      <div class="years" aria-hidden="true">${Array.from({ length: axis[1] - axis[0] }, (_, i) => `<span style="left: ${onAxis(axis[0] + i)}%">${axis[0] + i}</span>`).join('')}</div>
-      <ol>${timeline.map(bar).join('')}</ol>
-    </div>
-  </section>`;
-
-export const home = () => `
-  ${landing()}
-  <section class="web" id="work">
-    <div class="lead"><header><h2>Work</h2><div class="chips" role="group" aria-label="Filter work">${['All', ...GROUPS.map(([g]) => g)].map((g) => `<button type="button" data-filter="${esc(g)}" aria-pressed="${g === filter}">${esc(g)}</button>`).join('')}</div></header>
-    <ol class="index">${work.map((p, i) => `<li data-groups="${esc(groupsOf(p).join('|'))}"><a ${to(p.href)} data-cell="${i}"><b>${esc(p.title)}</b><i class="mono">${p.when}</i></a></li>`).join('')}</ol></div>
-    <div class="cells" >${work.map(cell).join('')}</div>
-  </section>
-  ${about()}
-  ${foot()}`;
-
-const goto = (name) => `<button type="button" data-goto="${esc(name)}">${name}</button>`;
-/** The contents of an article: its sections, and the parts of the one being read. */
-const contents = (sections) => `<nav class="toc" aria-label="Sections"><ul>${sections.map(({ name, parts }) => `<li>${goto(name)}${parts.length ? `<div class="parts"><ul>${parts.map((part) => `<li>${goto(part)}</li>`).join('')}</ul></div>` : ''}</li>`).join('')}</ul></nav>`;
-const card = (p) => `
-  <li><a ${to(p.href)}><span class="pic">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy" decoding="async">` : ''}</span><b>${esc(p.title)}</b><i class="mono"><span>${esc(p.kind)}</span><span>${esc(p.when)}</span></i></a></li>`;
-/** An article: its title on the field, then the text on white with the contents beside it, and four other entries. */
-export const post = (slug) => {
-  const p = postAt(slug), sections = sectionsOf(p);
-  const more = work.filter((w) => w.title !== p.title).sort((a, b) => (b.kind === 'Post') - (a.kind === 'Post')).slice(0, 4);       // other posts first, then the newest
-  return `
-  <article class="post">
-    <header class="open" data-field="0"><h1>${esc(p.title)}</h1></header>
-    <div class="read" data-text>
-      <aside>
-        <p class="meta mono">${metaOf(p).map((m) => `<span>${esc(m)}</span>`).join('')}</p>
-        ${sections.length > 1 ? contents(sections) : ''}
-      </aside>
-      <div class="text"><p class="lede">${esc(p.summary)}</p>${bodyOf(p)}</div>
-    </div>
-    <footer class="next" data-text>
-      <div><h2>More work</h2><a class="btn" href="#/work">All ${work.length} entries ${icons.next}</a></div>
-      <ol>${more.map(card).join('')}</ol>
-    </footer>
-  </article>`;
-};
 
 const SETTLE = 200;       // ms the cells take to a new layout
 const OPEN = 340, CLOSE = 260;       // ms a label takes to open and to close
@@ -104,8 +31,8 @@ function tessellation(box) {
   let tapped = false;                             // the cell was opened by a finger, and stays open until the next tap
   const solved = new Map(), sides = [], gap = () => Math.min(12, W / 60), unit = () => Math.min(setting('--area'), W * W * 0.21);
   const size = (el) => +el.dataset.size, sum = (list) => list.reduce((a, b) => a + b, 0);
-  /** The area of every cell and the height they fill. most: how much of its room the open cell gets. */
-  const areas = (most = 1) => {
+  /** The area of every cell with cell i open, or none, and the height they fill. most: how much of its room the open cell gets. */
+  const areas = (i, most) => {
     const one = W * full / sum(items.map(size)), off = items.map(outside);
     let area = items.map((el) => size(el) * one), h = full;
     if (off.includes(true)) {
@@ -116,7 +43,6 @@ function tessellation(box) {
       const spare = W * h - all;
       area = area.map((v, i) => (spare < 0 ? v * W * h / all : off[i] ? v * (1 + spare / small) : v));
     }
-    const i = items.indexOf(hot);
     if (i < 0) return { area, h };
     // The cell pointed at takes room from all others. One opened by a tap is there to be read: on a phone it gets the
     // width of the screen, with its picture above its words.
@@ -172,16 +98,17 @@ function tessellation(box) {
       label(i);
     });
   };
-  /** The layout for the cell pointed at and the filter. It always starts from the one at rest, so leaving a cell leads back to it. */
-  const solve = () => {
-    const key = `${items.indexOf(hot)} ${tapped} ${filter}`;
+  /** The layout for the filter with one cell open, or none. The one with an open cell starts from the one without, and the
+   *  open cell grows around its place there: so it stays under the mouse, and leaving it leads back. */
+  const solve = (el = hot) => {
+    const at = items.indexOf(el), key = `${at} ${at >= 0 && tapped} ${filter}`;
     if (!solved.has(key)) {
-      const at = items.indexOf(hot), named = (polys) => polys.every((poly, i) => i === at || outside(items[i]) || captionOf(i, poly, blocks()[i].closed));
+      const calm = at < 0 ? { sites: rest, h: full } : solve(null), named = (polys) => polys.every((poly, i) => i === at || outside(items[i]) || captionOf(i, poly, blocks()[i].closed));
       let to = null;
       // The words of the open cell have to fit, and if possible the titles of all others
       for (const most of [1, 0.9, 0.8, 0.7, 1.15, 1.35]) {
-        const { area, h } = areas(most), next = { sites: rest.map((s) => ({ ...s, y: s.y * h / full })), h };
-        for (let i = 0; i < 160 && relax(next.sites, area, W, h, { move: 0.06, rate: 0.4 }) > 0.01; i++);
+        const { area, h } = areas(at, most), next = { sites: calm.sites.map((s) => ({ ...s, y: s.y * h / calm.h })), h };
+        for (let i = 0; i < 160 && relax(next.sites, area, W, h, { move: 0.06, rate: 0.4, held: at }) > 0.01; i++);
         if (at < 0) { to = next; break; }
         const polys = diagram(next.sites, W, h, { gap: gap() });
         next.open = captionOf(at, polys[at], blocks()[at].open);
@@ -236,9 +163,20 @@ function tessellation(box) {
     run();
     box.dispatchEvent(new CustomEvent('heat', { detail: items.indexOf(el) }));
   };
-  // A mouse opens the cell it is over and the keyboard the one in focus; both leave it again.
+  // A mouse opens the cell it is over and the keyboard the one in focus; both leave it again. Which cell a mouse is over is
+  // read from the layout with none open: the cells on the screen move as one opens, and may leave a mouse that rests. The
+  // open cell stays open over all of its larger shape.
   const mouse = (e) => e.pointerType === 'mouse', leave = () => { if (!tapped) heat(null); };
-  box.addEventListener('pointerover', (e) => { if (mouse(e)) heat(e.target.closest('.cell')); });
+  const whole = (layout) => layout.whole ??= diagram(layout.sites, W, layout.h);
+  const cellAt = (x, y) => {
+    const calm = whole(solve(null)), i = items.indexOf(hot);
+    return i >= 0 && (holds(calm[i], x, y) || holds(whole(solve())[i], x, y)) ? hot : items[calm.findIndex((poly) => holds(poly, x, y))] ?? null;
+  };
+  for (const type of ['pointerover', 'pointermove']) box.addEventListener(type, (e) => {
+    if (!mouse(e)) return;
+    const { left, top } = box.getBoundingClientRect();
+    heat(cellAt(e.clientX - left, e.clientY - top));
+  });
   box.addEventListener('pointerleave', (e) => { if (mouse(e)) leave(); });
   box.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) heat(e.target.closest('.cell')); });
   box.addEventListener('focusout', leave);
@@ -261,14 +199,16 @@ function tessellation(box) {
 /** Wires a drawn view up; returns a function that undoes it. */
 export function mount(view) {
   const parts = [...view.querySelectorAll('.cells')].map(tessellation);
-  const mark = () => { for (const el of view.querySelectorAll('[data-groups]')) el.classList.toggle('off', outside(el)); };
+  const mark = () => {
+    for (const el of view.querySelectorAll('[data-groups]')) el.classList.toggle('off', outside(el));
+    for (const b of view.querySelectorAll('[data-filter]')) b.setAttribute('aria-pressed', b.dataset.filter === filter);
+  };
   mark();
   const pick = (e) => {
     if (!e.target.closest('.cell')) parts.forEach((p) => p.close());       // a tap beside the cells closes the open one
     const b = e.target.closest('[data-filter]');
     if (!b) return;
     filter = b.dataset.filter;
-    for (const o of view.querySelectorAll('[data-filter]')) o.setAttribute('aria-pressed', o === b);
     mark();
     parts.forEach((p) => p.refresh());
     // The work gets shorter: from further down, back to its start
@@ -284,11 +224,11 @@ export function mount(view) {
   return () => { parts.forEach((p) => p.stop()); view.removeEventListener('click', pick); };
 }
 
-/** #/writing is the work with the posts picked. */
-export const section = (view, name) => { if (name === 'writing') view.querySelector('[data-filter="Writing"]')?.click(); };
-
 /** Whether the bar needs a ground: not where it stands on the field, at the start of a page and over the contact. */
-export const solid = (view) => (view === 'home' ? scrollY > innerHeight - 64 && document.getElementById('contact').getBoundingClientRect().top > 30 : document.querySelector('.open').getBoundingClientRect().bottom < 62);
+export const solid = () => {
+  const edge = (selector, side) => document.querySelector(selector)?.getBoundingClientRect()[side], title = edge('.open', 'bottom');
+  return title == null ? scrollY > innerHeight - 64 && edge('#contact', 'top') > 30 : title < 62;
+};
 /** The sweep of the view in the window, for the piece of it the bar shows: { name, top, seam, on, dark }: the sweep and
  *  where it starts, px; from where the grain is counted; what the bar lies on, the ground 'before' the sweep, the 'sweep'
  *  or the one 'after' it; and whether the text at a point needs to be dark. */

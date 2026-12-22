@@ -3,7 +3,7 @@
     tools/sim/.venv/bin/python tools/posts/background_simulation.py
 
 Reads tools/sim/out/v-cut2-post, the run of the page's default export cut2-256 saved at four scale factors (disp.npy: displacement of every particle from its lattice site, in cells, at the
-saved scale factors) and writes into posts/background-simulation/, and prints the numbers that the text and the table of the post quote:
+saved scale factors) and writes into posts/rendering-dark-matter-in-the-browser/, and prints the numbers that the text and the table of the post quote:
   figures.json           the plots, in the form <line-plot> reads (shared/plot.js)
   early.jpg, today.jpg   column density of a slab through the box centre at the first and last scale factor
   card.jpg               the picture on the card of the post, 16:10
@@ -25,7 +25,7 @@ from PIL import Image
 SITE = pathlib.Path(__file__).parents[2]
 RUN = SITE / "tools/sim/out/v-cut2-post"
 PLAIN = SITE / "tools/sim/out/fit"                    # the same seed and box without --cut
-OUT = SITE / "posts/background-simulation"
+OUT = SITE / "posts/rendering-dark-matter-in-the-browser"
 
 SMOOTH = 2.0             # Gaussian smoothing of the density for its distribution, Mpc/h
 K_GROWTH = 0.1           # modes below this wavenumber measure the growth
