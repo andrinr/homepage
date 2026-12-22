@@ -24,8 +24,8 @@ h1, h2, .tag b, .what b, .foot .mail, .bar, .index b { font-weight: 600; font-st
 .bar nav a[aria-current] { text-decoration: underline 2px; text-underline-offset: 7px; }
 .btn { font-size: 15px; }
 
-/* As high as the window without the browser's own bars, which leave when a phone scrolls; the name stands above them */
-.land { height: calc(100lvh + 2px); display: grid; align-content: end; padding: 0 var(--pad) calc(clamp(40px, 7vh, 76px) + 100lvh - 100svh); }
+/* The name stands above the browser's own bars */
+.land { height: calc(var(--screen) + 2px); display: grid; align-content: end; padding: 0 var(--pad) calc(clamp(40px, 7vh, 76px) + var(--screen) - 100svh); }
 .land h1 { font-size: clamp(28px, 3.4vw, 60px); line-height: 1; letter-spacing: var(--track); }
 .land .lede { margin-top: 14px; font-size: clamp(16px, 1.3vw, 22px); line-height: 1.35; }
 
@@ -140,7 +140,8 @@ ul.bio { margin-top: 0; padding-left: 1.1em; }
 .what b { font-size: 14.6px; letter-spacing: -.03em; }
 .time a[href]:hover b { text-decoration: underline; text-underline-offset: 4px; }
 
-.foot { min-height: 100lvh; display: grid; align-content: end; justify-items: start; gap: 18px; padding: 0 var(--pad) clamp(40px, 7vh, 76px); }
+.foot { min-height: var(--screen); display: grid; align-content: end; justify-items: start; gap: 18px; padding: 0 var(--pad) calc(clamp(40px, 7vh, 76px) + var(--screen) - 100svh); }
+@media (hover: none) and (pointer: coarse) { .foot { background: linear-gradient(transparent calc(100% - 200px), var(--c-void) calc(100% - 20px)); } }       /* below the end of the page is only black */
 .foot .mail { display: flex; flex-wrap: wrap; align-items: center; gap: 12px clamp(14px, 1.6vw, 26px); font-size: clamp(18.4px, 3.56vw, 56.2px); letter-spacing: var(--track); }
 .mail a { user-select: text; -webkit-user-select: text; }               /* selected by dragging, like any text */
 .mail .btn { min-width: 105px; letter-spacing: 0; font-weight: 500; font-stretch: 100%; }

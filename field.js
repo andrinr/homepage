@@ -9,10 +9,10 @@
 //   S.targetA() scale factor the page wants to show
 //   S.rate      how fast the shown scale factor follows it, per second
 //   S.speed     optional limit on the change of the shown scale factor per second
-//   S.ptr       pointer position as fractions of the window
+//   S.ptr       pointer position as fractions of the canvas
 //   S.dim       brightness of the field outside the [data-field] elements, 0..1. At 0 with no such element on
 //               screen nothing is drawn
-//   S.pull      [x, y, strength]: the pointer's mass, at window fractions x, y, with strength 0..1. null: none
+//   S.pull      [x, y, strength]: the pointer's mass, at fractions x, y of the canvas, with strength 0..1. null: none
 //   S.a0        scale factor the box starts from when the page opens
 // and written: S.a (scale factor shown) and S.cam, the camera of the frame, for pages that place their own
 // elements in the box: { eye, base, heading, r, u, f, tanV, back }. eye is not wrapped into the box; base is the
@@ -1362,10 +1362,10 @@ export async function startField(canvas, S, { about, files, finest = 'full', gas
     S.cam = { eye: eyeFree, base: cam.base, heading, r, u, f, tanV, back };
 
     // The page elements that show the field, and whether any of them is a lens.
-    const rects = [], edges = [], lens = [];
+    const rects = [], edges = [], lens = [], { left, top } = canvas.getBoundingClientRect();
     for (const el of document.querySelectorAll('[data-field]')) {
-      const b = el.getBoundingClientRect(), [soft, radius, isLens] = el.dataset.field ? el.dataset.field.split(',').map(Number) : [S.soft ?? 220, 0, 0];
-      if (b.bottom > -soft && b.top < H + soft && b.width > 0 && rects.length < 32) {
+      const box = el.getBoundingClientRect(), b = new DOMRect(box.x - left, box.y - top, box.width, box.height), [soft, radius, isLens] = el.dataset.field ? el.dataset.field.split(',').map(Number) : [S.soft ?? 220, 0, 0];
+      if (box.bottom > -soft && box.top < H + soft && b.width > 0 && rects.length < 32) {
         rects.push(b.left, b.top, b.right, b.bottom); edges.push(soft, radius || 0, isLens || 0);
         if (isLens) lens.push(b);
       }

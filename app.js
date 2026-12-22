@@ -11,7 +11,7 @@ import { glFallback } from './shared/gl.js';
 import { startField } from './field.js';
 import * as cells from './designs/cells.js';
 
-const view = document.getElementById('view'), bar = document.getElementById('bar');
+const view = document.getElementById('view'), bar = document.getElementById('bar'), canvas = document.getElementById('field');
 
 // ───────────────────────── State shared with the field ─────────────────────────
 const hash = (s) => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
@@ -117,7 +117,7 @@ view.addEventListener('click', (e) => e.target.closest('[data-years]')?.parentEl
 // inside a [data-field] element that is not a link, a button or text to read.
 const HOVER = 0.4;
 let holding = false, heldAt = 0, release = 0;
-const at = (e) => [e.clientX / innerWidth, e.clientY / document.getElementById('field').clientHeight];
+const at = (e) => { const { top, width, height } = canvas.getBoundingClientRect(); return [e.clientX / width, (e.clientY - top) / height]; };
 const onField = (e) => !e.target.closest?.('a, button, [data-text]') && !!e.target.closest?.('[data-field]'), free = (e) => e.pointerType === 'mouse' && onField(e);
 const letGo = (ms) => { clearTimeout(release); release = setTimeout(() => { S.pull = null; }, ms); };
 addEventListener('pointerdown', (e) => {
@@ -152,7 +152,14 @@ function mark(links, line) {
   for (const a of links) if (a.pathname === path && document.getElementById(a.hash.slice(1))?.getBoundingClientRect().top < line) now = a;
   for (const a of links) a === now ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current');
 }
+/** Puts a canvas that scrolls with the page (base.css) behind the section with the field that is in or next to the window. */
+function carry() {
+  if (getComputedStyle(canvas).position === 'fixed') return;
+  const box = [...view.querySelectorAll('[data-field]')].map((el) => el.getBoundingClientRect()).find((b) => b.top < 1.5 * innerHeight && b.bottom > -0.5 * innerHeight);
+  if (box) canvas.style.setProperty('--at', `${scrollY + Math.min(box.top, view.getBoundingClientRect().bottom - canvas.clientHeight)}px`);
+}
 function onScroll() {
+  carry();
   const flow = cells.flow();
   bar.classList.toggle('solid', cells.solid());
   if (flow) {
@@ -174,7 +181,7 @@ new ResizeObserver(onScroll).observe(view);                  // a filter changes
 // Written by tools/sim/export.py. ?n=<count> caps the single particles, ?finest=quarter, half or full
 // the resolution; ?data=<name> loads another export from data/, on
 // the local server only. Phones stop at half the resolution and with the data saver on it is a quarter.
-const params = new URLSearchParams(location.search), canvas = document.getElementById('field'), other = params.get('data');
+const params = new URLSearchParams(location.search), other = params.get('data');
 const small = Math.max(innerWidth, innerHeight) < 1000 || (navigator.deviceMemory ?? 8) <= 4;
 // The field starts after the page has been painted once: until then the text comes first.
 new Promise((painted) => requestAnimationFrame(() => setTimeout(painted))).then(() => startField(canvas, S, {
